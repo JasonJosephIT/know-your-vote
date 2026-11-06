@@ -84,3 +84,77 @@ export function locationFieldCopy(addressEnabled: boolean): {
         label: "Your congressional district",
       };
 }
+
+/* ---- post-election interim home notice (P0-03, spec rev3 §4.2) ---------
+
+   The home page still says "your ballot"; until the pe1 hub replaces it,
+   post-election mode shows this short neutral notice at the top and
+   labels the ballot sections as archive. No claim about who won (H18/H16:
+   no winner language before certification, and even then this notice
+   names nobody). Countdown copy follows spec rev3 §4.1 exactly: it says
+   SCHEDULED, never "certified" or "winner-elect". */
+
+export const POST_ELECTION_HEADING = "The 2026 general election is over.";
+export const POST_ELECTION_THANKS = "Thanks for using Know Your Vote.";
+export const POST_ELECTION_RESULTS =
+  "Certified results are coming. We will show them with the source and the date they were certified \u2014 not before.";
+export const POST_ELECTION_NEXT =
+  "Next up: officials \u2014 who represents you \u2014 and This Week updates.";
+export const POST_ELECTION_ARCHIVE_LABEL = "Archive: 2026 general";
+
+/** Day number of an ISO date, for whole-day countdown math. */
+function dayNumber(isoDate: string): number {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+function prettyDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function prettyTimestamp(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** The countdown line for the interim notice (spec rev3 §4.1): a scheduled
+    certification date with its source and as-of date; once the date has
+    passed without actual evidence, it says exactly that and never upgrades
+    itself to "certified". */
+export function certificationCountdown(
+  cert: {
+    date: string | null;
+    status: string;
+    sourceUrl: string | null;
+    retrievedAt: string | null;
+  } | null,
+  asOfLocalDate: string
+): string | null {
+  if (!cert?.date) return null;
+  const source = cert.sourceUrl
+    ? ` Source: ${cert.sourceUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}${
+        cert.retrievedAt ? `, read ${prettyTimestamp(cert.retrievedAt)}` : ""
+      }.`
+    : "";
+  if (cert.status === "scheduled") {
+    const days = dayNumber(cert.date) - dayNumber(asOfLocalDate);
+    if (days > 0) {
+      return `Scheduled certification in ${days} day${days === 1 ? "" : "s"} \u2014 ${prettyDate(cert.date)}.${source}`;
+    }
+    return `Scheduled certification date passed; confirmation not yet verified. It was ${prettyDate(cert.date)}.${source}`;
+  }
+  if (cert.status === "actual") {
+    return `The state certified the results on ${prettyDate(cert.date)}.${source}`;
+  }
+  return null;
+}

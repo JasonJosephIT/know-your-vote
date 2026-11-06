@@ -395,7 +395,7 @@ check(
   );
   check(
     "the key dates and the sample-ballot block (with the Mark your ballot card) are one group, 12 px apart",
-    /<div className="flex flex-col gap-3[^"]*">\s*<DeadlineBanner[\s\S]*?<VotingResources countyFips=\{saved\?\.countyFips\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<MarkBallotCard \/>\s*<\/div>\s*<BallotAtAGlance(?: sections=\{homeSections\(scope\)\})? \/>/.test(
+    /<div className="flex flex-col gap-3[^"]*">\s*<DeadlineBanner[\s\S]*?<VotingResources countyFips=\{saved\?\.countyFips\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<MarkBallotCard \/>\s*<\/div>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*(?:<ArchiveLabel mode=\{electionMode\} \/>\s*)?<BallotAtAGlance(?: sections=\{homeSections\(scope\)\})? \/>/.test(
       page
     )
   );

@@ -33,6 +33,10 @@ import { reminderPromotionLive } from "@/lib/notifications/config";
 import { isElectionSeason } from "@/lib/election";
 import { getElectionMode } from "@/lib/election-mode";
 import {
+  ArchiveLabel,
+  PostElectionNotice,
+} from "@/components/features/PostElectionNotice";
+import {
   houseRaceNotOnBallot,
   locationFieldCopy,
   NOT_COVERED_SENTENCE,
@@ -205,6 +209,9 @@ export default async function Home({
           readability A2), so on a phone the h1 starts 40 px higher. */}
       <main className="mx-auto grid w-full max-w-[680px] flex-1 grid-cols-1 content-start gap-6 px-5 py-5 lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-12 lg:py-8">
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+          {/* Interim post-election notice (P0-03): at the top, ballot
+              content stays below. Off in every other mode. */}
+          <PostElectionNotice mode={electionMode} />
           {/* The h1 and the lede read as one group, 12 px apart on a phone
           (A3), where the h1 is 32 px on two lines; from sm it is the
           40 px display size, and from lg the column's 32 px gap again. */}
@@ -265,6 +272,9 @@ export default async function Home({
                 2026-10-14). */}
             <MarkBallotCard />
           </div>
+          {/* Ballot sections carry the archive label in post-election
+              mode (P0-03) — the content below is the 2026 general. */}
+          <ArchiveLabel mode={electionMode} />
           <BallotAtAGlance sections={homeSections(scope)} />
           <RaceScopePicker
             action="/"
@@ -277,6 +287,7 @@ export default async function Home({
             <ScopedRaces scope={scope} />
           ) : (
             <>
+              <ArchiveLabel mode={electionMode} />
               {ballotRendered && <TrackView event="ballot_viewed" />}
               <SharedBallot seam />
             </>

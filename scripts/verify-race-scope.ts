@@ -167,12 +167,12 @@ const home = code("src/app/(public)/page.tsx");
 check("reads ?show= and passes it to the parser with the covered districts", /parseRaceScope\( \(await searchParams\)\.show, districts\.map\(\(d\) => d\.district\) \)/.test(home));
 check(
   "the picker sits right after the \"On this page\" row, with action \"/\"",
-  /<BallotAtAGlance sections=\{homeSections\(scope\)\} \/> <RaceScopePicker action="\/" scope=\{scope\} districts=\{districtOptions\(districts\)\} \/>/.test(home)
+  /(?:<ArchiveLabel mode=\{electionMode\} \/> )?<BallotAtAGlance sections=\{homeSections\(scope\)\} \/> <RaceScopePicker action="\/" scope=\{scope\} districts=\{districtOptions\(districts\)\} \/>/.test(home)
 );
 check("a narrowed view says what it shows and links back to /", /<ScopeNote scope=\{scope\} allHref="\/" \/>/.test(home));
 check(
   "county and district render ScopedRaces; all and statewide the shared ballot, tracked as before",
-  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <ScopedRaces scope=\{scope\} \/> \) : \( <> \{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(home)
+  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <ScopedRaces scope=\{scope\} \/> \) : \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?\{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(home)
 );
 {
   const gate = home.indexOf("{showAll && (");
