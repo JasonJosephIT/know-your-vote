@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { MarkBallot } from "@/components/features/MarkBallot";
 import { DISTRICT_COOKIE, parseDistrictCookie } from "@/lib/district-cookie";
 
-export const metadata = { title: "Mark your ballot — Know Your Vote" };
+export const metadata = {
+  title: "Mark your ballot — Know Your Vote",
+  alternates: { canonical: "/ballot" },
+};
 
 /* Mark your ballot (founder 2026-10-14): its own page in the Ballot section
    (SectionNav), not a Candidates tab, because it holds the ballot questions

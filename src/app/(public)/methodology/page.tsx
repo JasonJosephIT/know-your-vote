@@ -11,7 +11,10 @@ import { SHOW_INCUMBENT_CHIP } from "@/lib/incumbency";
 import { Art } from "@/components/brand/Art";
 
 export const revalidate = 3600;
-export const metadata = { title: "How we stay fair — Know Your Vote" };
+export const metadata = {
+  title: "How we stay fair — Know Your Vote",
+  alternates: { canonical: "/methodology" },
+};
 
 /* REWRITTEN 2026-10-04 (launch handoff §1, founder decision 1: approve the
    methodology rewrite — RECOMMENDED, pending founder confirmation).

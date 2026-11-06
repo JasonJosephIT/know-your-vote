@@ -161,7 +161,7 @@ console.log("1. How this works links");
   );
   check(
     "/privacy/how-it-works has its own title",
-    /export const metadata = \{ title: "[^"]+ — Know Your Vote" \}/.test(how)
+    /export const metadata = \{\s*title: "[^"]+ — Know Your Vote"/.test(how)
   );
 }
 

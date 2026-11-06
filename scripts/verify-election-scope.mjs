@@ -22,7 +22,6 @@ import {
   SERVED_ARCHIVE_CYCLE,
   getArchiveCycle,
 } from "../src/lib/election-registry.ts";
-import { readFileSync as readFileSyncJson } from "node:fs";
 
 /* path -> why it needs no election filter. Keep this list short and
    justified; an entry here is a claim that the ids are already scoped. */

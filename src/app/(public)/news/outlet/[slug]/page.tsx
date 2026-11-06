@@ -25,11 +25,13 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const outlet = outletBySlug((await params).slug, OUTLETS);
+  const { slug } = await params;
+  const outlet = outletBySlug(slug, OUTLETS);
   return {
     title: outlet
       ? `${outlet.publisher} — Know Your Vote`
       : "Outlet — Know Your Vote",
+    alternates: { canonical: `/news/outlet/${slug}` },
   };
 }
 

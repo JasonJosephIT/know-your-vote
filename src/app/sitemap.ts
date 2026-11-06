@@ -38,11 +38,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = await createAnonServerClient();
-    const races = await supabase
-      .from("race")
-      .select("race_id, candidate_ids")
-      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
-      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds);
+    const [races, measures] = await Promise.all([
+      supabase
+        .from("race")
+        .select("race_id, candidate_ids")
+        .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+        .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds),
+      /* Ballot questions (P0-05 URL baseline): same RLS guarantee as
+         races — only listed/published measures are visible. */
+      supabase
+        .from("ballot_measure")
+        .select("measure_id, measure_publication(status)")
+        .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey),
+    ]);
     const candidateIds = [
       ...new Set(
         (races.data ?? []).flatMap((r) => (r.candidate_ids ?? []) as string[])
@@ -59,6 +67,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         url: `${BASE}/candidates/${candidateId}`,
         changeFrequency: "daily" as const,
         priority: 0.8,
+      })),
+      ...(measures.data ?? []).map((m) => ({
+        url: `${BASE}/measures/${m.measure_id}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
       })),
     ];
   } catch {

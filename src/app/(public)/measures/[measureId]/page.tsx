@@ -42,6 +42,7 @@ export async function generateMetadata({
     title: listing
       ? `Amendment ${listing.measure.number}: ${listing.measure.official_title} — Know Your Vote`
       : "Ballot question not published — Know Your Vote",
+    alternates: { canonical: `/measures/${measureId}` },
   };
 }
 

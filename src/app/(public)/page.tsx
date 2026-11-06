@@ -63,6 +63,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const og = (await parent).openGraph;
   return {
+    alternates: { canonical: "/" },
     openGraph: {
       type: "website",
       ...(og?.title ? { title: og.title } : {}),

@@ -14,7 +14,10 @@ import {
 } from "@/components/ui/Glyphs";
 import { privacyDeployment } from "./deployment";
 
-export const metadata = { title: "Privacy — Know Your Vote" };
+export const metadata = {
+  title: "Privacy — Know Your Vote",
+  alternates: { canonical: "/privacy" },
+};
 
 /* Short on purpose (founder, 2026-10-13). This page used to carry every
    detail: the cookie's exact value, the device keys, the Google and Census

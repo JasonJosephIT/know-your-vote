@@ -91,6 +91,7 @@ export async function generateMetadata({
     title: settled
       ? `${shown.candidate.legal_name}, ${office}: ${settled} — Know Your Vote`
       : `${shown.candidate.legal_name}, running for ${office} — Know Your Vote`,
+    alternates: { canonical: `/candidates/${candidateId}` },
   };
 }
 

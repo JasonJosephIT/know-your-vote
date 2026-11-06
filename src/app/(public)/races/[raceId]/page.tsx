@@ -58,6 +58,7 @@ export async function generateMetadata(
   const og = (await parent).openGraph;
   return {
     title,
+    alternates: { canonical: `/races/${raceId}` },
     openGraph: {
       title,
       type: "website",

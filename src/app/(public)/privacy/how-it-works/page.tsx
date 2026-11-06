@@ -2,7 +2,10 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { privacyDeployment } from "../deployment";
 
-export const metadata = { title: "How privacy works — Know Your Vote" };
+export const metadata = {
+  title: "How privacy works — Know Your Vote",
+  alternates: { canonical: "/privacy/how-it-works" },
+};
 
 /* The detail behind /privacy (founder, 2026-10-13). /privacy states each
    point in a sentence or two and links to a section here by its id, so the
