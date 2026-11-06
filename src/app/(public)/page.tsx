@@ -30,6 +30,8 @@ import { getStatewideRaces } from "@/lib/races";
 import { districtRace, getCoveredDistricts } from "@/lib/resolve";
 import { addressEntryEnabled, geocoderConfigured } from "@/lib/geocode";
 import { reminderPromotionLive } from "@/lib/notifications/config";
+import { isElectionSeason } from "@/lib/election";
+import { getElectionMode } from "@/lib/election-mode";
 import {
   houseRaceNotOnBallot,
   locationFieldCopy,
@@ -174,6 +176,15 @@ export default async function Home({
      first (TASK-067); the banner's link is what makes it visible from the
      top of the page. */
   const promoteReminders = reminderPromotionLive();
+
+  /* Mode gate (P0-02, spec rev3 §4.2): the reminder signup promises
+     reminders for dates ahead — it must not appear once that election is
+     behind us (H19 post-election runs until the contests are seated). */
+  const electionMode = await getElectionMode(new Date(), {
+    state: "FL",
+    countyFips: saved?.countyFips ?? null,
+  });
+  const electionSeason = isElectionSeason(electionMode.mode);
 
   /* Layout pass 2026-10-11 (docs/design/layout-2026-10-11/): a dateline
      strip, then two columns from lg up: the ballot on the left, the news
@@ -483,7 +494,7 @@ export default async function Home({
               />
             )}
           </div>
-          {promoteReminders && (
+          {promoteReminders && electionSeason && (
             <ReminderSignupCta countyFips={saved?.countyFips} />
           )}
 

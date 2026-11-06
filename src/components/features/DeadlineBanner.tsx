@@ -1,4 +1,6 @@
 import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
+import { getElectionMode } from "@/lib/election-mode";
+import { isElectionSeason } from "@/lib/election";
 import { homeElectionEvents } from "@/lib/notifications/home-events";
 import { bannerLine, electionDayLine } from "@/lib/notifications/banner";
 import { keyDateStops } from "@/lib/notifications/key-dates";
@@ -39,6 +41,15 @@ export async function DeadlineBanner({
   remindersHref?: string;
   countyFips?: string;
 }) {
+  const mode = await getElectionMode(new Date(), {
+    state: "FL",
+    countyFips: countyFips ?? null,
+  });
+  /* Mode gate (P0-02, spec rev3 §4.2): hidden in post-election and
+     off-season, whatever dates the table holds. Post-election lasts per
+     H19 until the contests are seated — not 30 days. */
+  if (!isElectionSeason(mode.mode)) return null;
+
   const allEvents = await homeElectionEvents();
   const scope =
     countyFips && countiesWithOwnDates(allEvents).includes(countyFips)

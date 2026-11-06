@@ -49,6 +49,14 @@ export type ElectionMode =
   | "election-window"
   | "post-election";
 
+/* True while election-bound features may act (P0-02, spec rev3 §4.2): the
+   deadline banner, reminder signup, countdown and calendar promotion show
+   only in these two modes. Post-election (H19: through taking office) and
+   off-season keep them hidden — an official-resources link may remain. */
+export function isElectionSeason(mode: ElectionMode): boolean {
+  return mode === "pre-election" || mode === "election-window";
+}
+
 /* Per contest/jurisdiction phase (H18/H19). A primary ballot nominates and
    never reaches 'took_office'; phases only move on reviewed actual
    evidence. */

@@ -8,6 +8,8 @@ import {
   remindersPaused,
 } from "@/lib/notifications/config";
 import { verifiedElectionEvents } from "@/lib/notifications/election-events";
+import { getElectionMode } from "@/lib/election-mode";
+import { isElectionSeason } from "@/lib/election";
 import { easternToday, eventsForCounty } from "@/lib/notifications/schedule";
 import { welcomeEmail } from "@/lib/notifications/templates";
 import {
@@ -65,6 +67,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Too many requests — give it a minute and try again." },
       { status: 429 }
+    );
+  }
+
+  /* Mode gate (P0-02, spec rev3 §4.2): outside pre-election/election-window
+     there is no enrollment promise and no welcome send. The response shape
+     is stable (`available: false`, `reason: "out-of-season"`). Saved
+     subscribers are untouched — this only stops NEW signups. */
+  const season = await getElectionMode(new Date(), { state: "FL", countyFips: null });
+  if (!isElectionSeason(season.mode)) {
+    return NextResponse.json(
+      {
+        error: "Election reminders aren't available right now.",
+        available: false,
+        reason: "out-of-season",
+      },
+      { status: 409 }
     );
   }
 

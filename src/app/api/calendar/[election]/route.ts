@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicElectionEvents } from "@/lib/notifications/election-events";
 import { buildElectionCalendar, ELECTION_LABEL } from "@/lib/notifications/ics";
-import { eventsForCounty } from "@/lib/notifications/schedule";
+import { easternToday, eventsForCounty } from "@/lib/notifications/schedule";
 import { createAnonServerClient } from "@/lib/supabase/server";
 
 /* GET /api/calendar/[election].ics — verified dates as a calendar file
@@ -46,7 +46,15 @@ export async function GET(
     await publicElectionEvents(anon, election),
     county && FIPS_RE.test(county) ? county : null
   );
-  return new NextResponse(buildElectionCalendar(election, events), {
+  /* Historical cycles return a VALID EMPTY calendar (P0-02, spec rev3
+     §4.2): once every verified date of the cycle is behind us there is no
+     upcoming-reminder promotion left, but the file stays a well-formed
+     calendar and the old UIDs are never republished under new ones. While
+     the cycle still has a date today or ahead, the file is exactly what it
+     always was. */
+  const today = easternToday();
+  const hasUpcoming = events.some((e) => e.event_date >= today);
+  return new NextResponse(buildElectionCalendar(election, hasUpcoming ? events : []), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="${election}.ics"`,

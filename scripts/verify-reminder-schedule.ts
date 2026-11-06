@@ -735,9 +735,9 @@ check(
 );
 const home = source("src/app/(public)/page.tsx");
 check(
-  "home page renders the signup card only behind reminderPromotionLive()",
+  "home page renders the signup card only behind reminderPromotionLive() and the election season",
   /reminderPromotionLive\(\)/.test(home) &&
-    /\{promoteReminders &&\s*\(?\s*<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>\s*\)?\s*\}/.test(home)
+    /\{promoteReminders && electionSeason &&\s*\(?\s*<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>\s*\)?\s*\}/.test(home)
 );
 const votingInfo = source("src/components/features/VotingInfo.tsx");
 check(
