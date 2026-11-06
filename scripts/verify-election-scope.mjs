@@ -1,25 +1,26 @@
 /* Verifies that every read of the pipeline-owned `race` table is scoped to
-   the active election (TASK-057).
+   ONE reviewed archive cycle — kind AND membership (P0-01, spec rev3 §4.1).
 
-   The app serves one election at a time, but the race table is not scoped
-   to one — race.election is 'primary' | 'general', and both can coexist.
-   Today the database happens to hold a single cycle, so an unfiltered read
-   looks correct; it stops being correct the moment a second cycle lands,
-   and the failure is silent — a stale race rendered beside a live one with
-   nothing to distinguish them.
-
-   A static check rather than a query, so it needs no database and runs in
+   Main's race.election is only 'primary' | 'general'; it cannot say which
+   cycle a row belongs to. Two 'general' cycles must never mix, so archive
+   reads filter both the reviewed kind and the reviewed cycle's member race
+   IDs (src/lib/election-registry.ts). A static check — no database, runs in
    CI or a pre-commit hook: find every `.from("race")` in src/ and require
-   an `.eq("election", ...)` in the same call chain.
+   the scope in the same call chain.
 
-   Two reads are legitimately exempt, both because they are already scoped
-   by explicit race_ids that came from an election-filtered query upstream:
-   see EXEMPT below.
+   Reads that carry an explicit race_id list are already scoped by ids from
+   an election-filtered query upstream; they need the kind filter but not
+   the membership list (see EXEMPT and the explicit-id rule below).
 
    Run: node scripts/verify-election-scope.mjs */
 
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import {
+  ARCHIVE_CYCLES,
+  SERVED_ARCHIVE_CYCLE,
+  getArchiveCycle,
+} from "../src/lib/election-registry.ts";
 
 /* path -> why it needs no election filter. Keep this list short and
    justified; an entry here is a claim that the ids are already scoped. */
@@ -29,6 +30,10 @@ const EXEMPT = new Map([
     "raceDates() takes race_ids that resolve.ts already filtered",
   ],
 ]);
+
+const KIND_SCOPE = /\.eq\(\s*"election"\s*,\s*SERVED_ARCHIVE_CYCLE\.electionKind\s*\)/;
+const MEMBER_SCOPE = /\.in\(\s*"race_id"\s*,\s*SERVED_ARCHIVE_CYCLE\.raceIds\s*\)/;
+const EXPLICIT_ID_SCOPE = /\.(eq|in)\(\s*"race_id"\s*,/;
 
 const files = execFileSync(
   "grep",
@@ -68,25 +73,90 @@ for (const file of files) {
       check(`${label} — exempt: ${EXEMPT.get(file)}`, true);
     } else {
       check(
-        `${label} filters on election`,
-        /\.eq\(\s*"election"\s*,\s*ACTIVE_ELECTION_KIND\s*\)/.test(body),
-        'add .eq("election", ACTIVE_ELECTION_KIND) — see src/lib/election.ts'
+        `${label} filters on the served cycle's kind`,
+        KIND_SCOPE.test(body),
+        "add .eq(\"election\", SERVED_ARCHIVE_CYCLE.electionKind) — see src/lib/election-registry.ts"
+      );
+      check(
+        `${label} scopes cycle membership (or explicit race ids)`,
+        MEMBER_SCOPE.test(body) || EXPLICIT_ID_SCOPE.test(body),
+        'add .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds), or scope by explicit reviewed race ids'
       );
     }
     index = source.indexOf('.from("race")', index + 1);
   }
 }
 
-/* The constant itself must stay in exactly one place, or "one edit to
-   switch cycles" quietly stops being true. */
-const electionModule = readFileSync("src/lib/election.ts", "utf8");
+/* The registry itself must stay singular and reviewed. */
 check(
-  "ACTIVE_ELECTION_KIND is defined once, in src/lib/election.ts",
-  /export const ACTIVE_ELECTION_KIND/.test(electionModule)
+  "SERVED_ARCHIVE_CYCLE is defined once, in src/lib/election-registry.ts",
+  /export const SERVED_ARCHIVE_CYCLE/.test(
+    readFileSync("src/lib/election-registry.ts", "utf8")
+  )
 );
+check(
+  "served cycle is the reviewed general_2026 archive selection",
+  SERVED_ARCHIVE_CYCLE.cycleKey === "general_2026" &&
+    SERVED_ARCHIVE_CYCLE.electionKind === "general" &&
+    SERVED_ARCHIVE_CYCLE.raceIds.length > 0
+);
+
+/* No hardcoded "always active" election survives anywhere in code. */
+function stripComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+const activeFiles = execFileSync(
+  "grep",
+  ["-rl", "ACTIVE_ELECTION", "--include=*.ts", "--include=*.tsx", "--include=*.mjs", "src", "scripts"],
+  { encoding: "utf8" }
+)
+  .split("\n")
+  .filter(Boolean)
+  /* This script is the hunter: its own patterns name the token. */
+  .filter((file) => file !== "scripts/verify-election-scope.mjs");
+for (const file of activeFiles) {
+  const bare = stripComments(readFileSync(file, "utf8"));
+  check(
+    `${file} has no live ACTIVE_ELECTION reference`,
+    !/ACTIVE_ELECTION/.test(bare),
+    "replace ACTIVE_ELECTION* with the reviewed archive-cycle registry"
+  );
+}
+
+/* Two-general-elections fixture (spec rev3 §4.1): a second 'general'
+   cycle is a different reviewed membership and must never resolve to the
+   2026 races — not by kind, not by lookup. */
+{
+  const other = {
+    cycleKey: "general_2028",
+    electionKind: "general",
+    label: "2028 Florida general election",
+    members: [{ raceId: "FL-GOV-general-2028", level: "state", district: null, countyFips: null, office: null }],
+    raceIds: ["FL-GOV-general-2028"],
+  };
+  const overlap = SERVED_ARCHIVE_CYCLE.raceIds.filter((id) =>
+    other.raceIds.includes(id)
+  );
+  check("two general cycles have disjoint membership", overlap.length === 0, overlap.join(", "));
+  check(
+    "same kind does not merge two general cycles",
+    getArchiveCycle("general_2026") === SERVED_ARCHIVE_CYCLE &&
+      getArchiveCycle("general_2028") === null
+  );
+  check(
+    "served membership is not the other cycle's ids",
+    !SERVED_ARCHIVE_CYCLE.raceIds.includes("FL-GOV-general-2028")
+  );
+  check(
+    "registry holds a primary cycle with no seating obligations",
+    ARCHIVE_CYCLES.some((c) => c.cycleKey === "primary_2026" && c.raceIds.length === 0)
+  );
+}
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);
 }
-console.log("\nEvery race read is scoped to the active election.");
+console.log("\nEvery race read is scoped to one reviewed archive cycle (kind + membership).");

@@ -79,11 +79,25 @@ export async function publicElectionEvents(
   anon: SupabaseClient,
   election: string
 ): Promise<ElectionEvent[]> {
-  const { data, error } = await anon
+  const { events } = await publicElectionEventsResult(anon, election);
+  return events;
+}
+
+/* The same read, but it says whether the source answered. getElectionMode
+   (src/lib/election-mode.ts) needs the distinction: a failed read is
+   sourceStatus=unavailable (safe fallback, spec rev3 §4.1), not a claim
+   that no election exists. election is optional — omit it to read every
+   cycle's rows (concurrent cycles are retained, never mixed). */
+export async function publicElectionEventsResult(
+  anon: SupabaseClient,
+  election?: string
+): Promise<{ events: ElectionEvent[]; ok: boolean }> {
+  let query = anon
     .from("election_event")
     .select(EVENT_COLUMNS)
-    .eq("election", election)
     .order("event_date");
-  if (error) return [];
-  return (data ?? []) as ElectionEvent[];
+  if (election) query = query.eq("election", election);
+  const { data, error } = await query;
+  if (error) return { events: [], ok: false };
+  return { events: (data ?? []) as ElectionEvent[], ok: true };
 }
