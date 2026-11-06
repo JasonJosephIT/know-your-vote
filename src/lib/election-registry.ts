@@ -115,18 +115,10 @@ const GENERAL_2026_MEMBERS: ArchiveCycleMember[] = [
   { raceId: "FL-BRO-SB7-general", level: "county", district: "BRO-SB-7", countyFips: "12011", office: "Broward County School Board, District 7" },
   { raceId: "FL-BRO-SBAL8-general", level: "county", district: "BRO-SBAL-8", countyFips: "12011", office: "Broward County School Board, At Large 8" },
   { raceId: "FL-CFO-general", level: "state", district: null, countyFips: null, office: null },
-  { raceId: "FL-DAD-CC1-general", level: "county", district: "DAD-CC-1", countyFips: "12086", office: "Miami-Dade County Commission, District 1" },
-  { raceId: "FL-DAD-CC10-general", level: "county", district: "DAD-CC-10", countyFips: "12086", office: "Miami-Dade County Commission, District 10" },
-  { raceId: "FL-DAD-CC12-general", level: "county", district: "DAD-CC-12", countyFips: "12086", office: "Miami-Dade County Commission, District 12" },
   { raceId: "FL-DAD-CC2-general", level: "county", district: "DAD-CC-2", countyFips: "12086", office: "Miami-Dade County Commission, District 2" },
-  { raceId: "FL-DAD-CC4-general", level: "county", district: "DAD-CC-4", countyFips: "12086", office: "Miami-Dade County Commission, District 4" },
   { raceId: "FL-DAD-CC5-general", level: "county", district: "DAD-CC-5", countyFips: "12086", office: "Miami-Dade County Commission, District 5" },
-  { raceId: "FL-DAD-CC6-general", level: "county", district: "DAD-CC-6", countyFips: "12086", office: "Miami-Dade County Commission, District 6" },
-  { raceId: "FL-DAD-CC8-general", level: "county", district: "DAD-CC-8", countyFips: "12086", office: "Miami-Dade County Commission, District 8" },
   { raceId: "FL-DAD-SB1-general", level: "county", district: "DAD-SB-1", countyFips: "12086", office: "Miami-Dade County School Board, District 1" },
   { raceId: "FL-DAD-SB2-general", level: "county", district: "DAD-SB-2", countyFips: "12086", office: "Miami-Dade County School Board, District 2" },
-  { raceId: "FL-DAD-SB4-general", level: "county", district: "DAD-SB-4", countyFips: "12086", office: "Miami-Dade County School Board, District 4" },
-  { raceId: "FL-DAD-SB6-general", level: "county", district: "DAD-SB-6", countyFips: "12086", office: "Miami-Dade County School Board, District 6" },
   { raceId: "FL-DAD-SB8-general", level: "county", district: "DAD-SB-8", countyFips: "12086", office: "Miami-Dade County School Board, District 8" },
   { raceId: "FL-GOV-general", level: "state", district: null, countyFips: null, office: null },
   { raceId: "FL-HIL-CC1-general", level: "county", district: "HIL-CC-1", countyFips: "12057", office: "Hillsborough County Commission, District 1" },
@@ -148,6 +140,107 @@ const GENERAL_2026_MEMBERS: ArchiveCycleMember[] = [
   { raceId: "FL-ORA-SB3-general", level: "county", district: "ORA-SB-3", countyFips: "12095", office: "Orange County School Board, District 3" },
   { raceId: "FL-ORA-SBCHAIR-general", level: "county", district: "ORA-SBCHAIR", countyFips: "12095", office: "Orange County School Board Chair" },
   { raceId: "FL-SEN-general", level: "federal", district: null, countyFips: null, office: null },
+];
+
+/* Reviewed membership exceptions (P0-01 membership review, 2026-11-06).
+   Eight Miami-Dade seats arrive from migration 0057 but are NOT on the
+   November 3 ballot and are NOT in the reviewed roster; per the
+   orchestrator's decision tree each is dispositioned here with its cited
+   reason. The race rows stay in the database (draft publication) — nothing
+   is deleted, and a later founder decision to publish one is a cited
+   'keep' exception plus fixture review, not a silent edit. */
+export type MembershipException = {
+  raceId: string;
+  /* 'keep' = accepted into general membership with a citation.
+     'excluded' = documented and deliberately NOT in membership. */
+  disposition: "keep" | "excluded";
+  reason: string;
+  source: string;
+};
+
+export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
+  {
+    raceId: "FL-DAD-CC1-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Steve Gallon III). F.S. 101.151(7) " +
+      "keeps the contest off the ballot entirely — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql (F.S. 101.151(7) rule)",
+  },
+  {
+    raceId: "FL-DAD-CC4-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Micky Steinberg). Off the ballot per " +
+      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
+  {
+    raceId: "FL-DAD-CC6-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Natalie Milian Orbis). Off the ballot " +
+      "per F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
+  {
+    raceId: "FL-DAD-CC8-general",
+    disposition: "excluded",
+    reason:
+      "Decided in the August 18, 2026 primary (Danielle Cohen Higgins beat " +
+      "John Edward DuBois and Martha Vega Hero; elected_in_primary). Not " +
+      "moved to primary_2026.members: the race row carries election='general', " +
+      "so a primary-scoped read could never reach it — documented here instead.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus 'Elected' status, read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql (elected_in_primary definition)",
+  },
+  {
+    raceId: "FL-DAD-CC10-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Anthony Rodriguez). Off the ballot per " +
+      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
+  {
+    raceId: "FL-DAD-CC12-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Juan Carlos Bermudez). Off the ballot " +
+      "per F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
+  {
+    raceId: "FL-DAD-SB4-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Roberto J. Alonso). Off the ballot per " +
+      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
+  {
+    raceId: "FL-DAD-SB6-general",
+    disposition: "excluded",
+    reason:
+      "Unopposed: no opponent filed (Maria Rojas). Off the ballot per " +
+      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+    source:
+      "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
+      "supabase/migrations/0032_county_seats_decided.sql",
+  },
 ];
 
 /* Primary ballots nominate; they seat no one, so they can never hold

@@ -18,9 +18,11 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
   ARCHIVE_CYCLES,
+  MEMBERSHIP_EXCEPTIONS,
   SERVED_ARCHIVE_CYCLE,
   getArchiveCycle,
 } from "../src/lib/election-registry.ts";
+import { readFileSync as readFileSyncJson } from "node:fs";
 
 /* path -> why it needs no election filter. Keep this list short and
    justified; an entry here is a claim that the ids are already scoped. */
@@ -123,6 +125,57 @@ for (const file of activeFiles) {
     !/ACTIVE_ELECTION/.test(bare),
     "replace ACTIVE_ELECTION* with the reviewed archive-cycle registry"
   );
+}
+
+/* Membership must equal the reviewed ballot roster, or carry a cited
+   exception (P0-01 membership review, 2026-11-06). */
+{
+  const roster = new Set();
+  const fixture = JSON.parse(
+    readFileSync("scripts/fixtures/roster/ballot-roster-2026-10-08.json", "utf8")
+  );
+  const walk = (o) => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") {
+      if (typeof o.race_id === "string") roster.add(o.race_id);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(fixture);
+  check("reviewed roster fixture has race ids", roster.size > 0);
+
+  const members = new Set(SERVED_ARCHIVE_CYCLE.raceIds);
+  const kept = new Set(
+    MEMBERSHIP_EXCEPTIONS.filter((e) => e.disposition === "keep").map((e) => e.raceId)
+  );
+  const excluded = new Set(
+    MEMBERSHIP_EXCEPTIONS.filter((e) => e.disposition === "excluded").map((e) => e.raceId)
+  );
+
+  for (const id of members) {
+    check(
+      `member ${id} is in the reviewed roster or a cited keep-exception`,
+      roster.has(id) || kept.has(id),
+      "not reviewed - remove it or record a cited exception"
+    );
+  }
+  for (const id of roster) {
+    check(
+      `roster ${id} is in membership or a cited exclusion`,
+      members.has(id) || excluded.has(id)
+    );
+  }
+  for (const e of MEMBERSHIP_EXCEPTIONS) {
+    check(
+      `exception ${e.raceId} is cited (reason + source)`,
+      e.reason.length > 20 && e.source.length > 10,
+      JSON.stringify(e)
+    );
+    check(
+      `exception ${e.raceId} is not also a member`,
+      !members.has(e.raceId)
+    );
+  }
 }
 
 /* Two-general-elections fixture (spec rev3 §4.1): a second 'general'
