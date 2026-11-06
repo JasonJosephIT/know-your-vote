@@ -7,7 +7,7 @@ import {
 import { JudicialRetentionNote } from "@/components/features/JudicialRetentionNote";
 import { LocationEntry } from "@/components/features/LocationEntry";
 import { RACES_NOT_LOADED } from "@/lib/coverage";
-import { ACTIVE_ELECTION_LABEL } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { addressEntryEnabled, geocoderConfigured } from "@/lib/geocode";
 import { racePhotosFor, type RacePhotos } from "@/lib/headshots";
 import { getActiveMeasures } from "@/lib/measures";
@@ -132,7 +132,7 @@ export async function MarkBallot(location: {
   return (
     <div className="flex flex-col gap-5">
       <div className="hidden print:block">
-        <p className="text-h2">My choices · {ACTIVE_ELECTION_LABEL}</p>
+        <p className="text-h2">My choices · {SERVED_ARCHIVE_CYCLE.label}</p>
         <p className="text-body-sm">
           Marked on Know Your Vote. Not an official ballot.
         </p>

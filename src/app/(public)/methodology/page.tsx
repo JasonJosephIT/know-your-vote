@@ -2,7 +2,7 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
 import type { ProfileAudit } from "@/types/schema";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { CATEGORIES, SUB_ISSUES } from "@/lib/news-issues";
 import { COVERED_COUNTIES } from "@/lib/counties";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -201,7 +201,8 @@ const getScrutinyCounts = unstable_cache(
         supabase
           .from("race")
           .select("race_id, office, level, district, candidate_ids")
-          .eq("election", ACTIVE_ELECTION_KIND),
+          .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds),
         supabase
           .from("profile")
           .select("candidate_id, race_id, audit, candidate(legal_name, party)"),

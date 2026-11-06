@@ -1,5 +1,5 @@
 import { LedgeArt } from "@/components/brand/Ledge";
-import { ACTIVE_ELECTION_LABEL } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { homeElectionEvents } from "@/lib/notifications/home-events";
 import {
   mastheadDate,
@@ -50,7 +50,7 @@ export async function HomeMasthead() {
         <p className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center gap-x-3 gap-y-0.5 px-5 py-2 text-caption">
           <span className="font-semibold">{mastheadDate(today)}</span>
           <Divider />
-          <span className="hidden sm:inline">{ACTIVE_ELECTION_LABEL}</span>
+          <span className="hidden sm:inline">{SERVED_ARCHIVE_CYCLE.label}</span>
           {showElection && (
             <>
               <Divider />

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://knowyour.vote";
 
@@ -41,7 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const races = await supabase
       .from("race")
       .select("race_id, candidate_ids")
-      .eq("election", ACTIVE_ELECTION_KIND);
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds);
     const candidateIds = [
       ...new Set(
         (races.data ?? []).flatMap((r) => (r.candidate_ids ?? []) as string[])

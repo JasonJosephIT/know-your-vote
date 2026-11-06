@@ -10,7 +10,7 @@ import { COVERED_COUNTIES, countyForRaceDistrict } from "@/lib/counties";
 import { createAnonServerClient } from "@/lib/supabase/server";
 import { isDecidedInPrimary, isUnopposedContest } from "@/lib/unopposed";
 import type { Candidate, Race } from "@/types/schema";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 
 /* Browsable candidate directory across the four covered counties. RLS keeps
    this to races at `listed` or `published` (0033) — the roster is visible
@@ -99,7 +99,8 @@ export async function browseCandidates(options: {
     supabase
       .from("race")
       .select("race_id, office, district, level, candidate_ids")
-      .eq("election", ACTIVE_ELECTION_KIND),
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds),
     supabase.from("profile").select("candidate_id"),
   ]);
   let races = (racesRes.data ?? []) as Array<

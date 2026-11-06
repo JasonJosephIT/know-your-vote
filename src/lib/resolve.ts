@@ -12,7 +12,7 @@ import type {
   ZipDistrict,
 } from "@/types/app";
 import type { Candidate } from "@/types/schema";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 
 export const ZIP_RE = /^\d{5}$/;
 
@@ -179,7 +179,8 @@ async function racesForDistrict(
     supabase
       .from("race")
       .select("race_id, office, level, district, race_publication(status)")
-      .eq("election", ACTIVE_ELECTION_KIND)
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
       .or(`district.is.null,district.eq.${district}`)
       /* Deterministic read only; ballot order of offices is applied below
          (orderRaces, s. 101.151(2)(a)), as on the landing page. */
@@ -220,7 +221,8 @@ async function fetchDistrictRace(
     .select(
       "race_id, office, level, district, candidate_ids, race_publication(status)"
     )
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .eq("district", district)
     .order("race_id")
     .limit(1);
@@ -239,7 +241,7 @@ export async function districtRace(
   try {
     return await unstable_cache(
       () => fetchDistrictRace(district),
-      ["district-race", "v1", ACTIVE_ELECTION_KIND, district],
+      ["district-race", "v2", SERVED_ARCHIVE_CYCLE.cycleKey, district],
       { revalidate: 3600, tags: ["races"] }
     )();
   } catch {
@@ -269,7 +271,8 @@ async function fetchCountyRaces(
     .select(
       "race_id, office, level, district, key_dates, candidate_ids, race_publication(status)"
     )
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .eq("level", "county")
     .like("district", `${county.raceDistrictPrefix}-%`);
   if (error) throw new Error(`county race lookup failed: ${error.message}`);
@@ -317,7 +320,7 @@ export async function racesForCounty(
   try {
     return await unstable_cache(
       () => fetchCountyRaces(countyFips),
-      ["county-races", ACTIVE_ELECTION_KIND, countyFips],
+      ["county-races", "v2", SERVED_ARCHIVE_CYCLE.cycleKey, countyFips],
       { revalidate: 3600, tags: ["races"] }
     )();
   } catch {

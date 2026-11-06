@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import type { ResolveRaceSummary } from "@/types/app";
 import { LISTED_RACE_LABEL } from "@/lib/listing-copy";
 import { orderCandidates, orderRaces } from "@/lib/ballot-order";
@@ -105,7 +105,8 @@ async function fetchStatewideRaces(): Promise<StatewideRace[]> {
   const { data, error } = await supabase
     .from("race")
     .select(RACE_COLUMNS)
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+    .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .is("district", null)
     /* race_id only to make the read deterministic; the rows are put in
        ballot order of their offices below (orderRaces), the same as the
@@ -178,7 +179,7 @@ export function getStatewideRaces() {
     /* v2: the shape gained `status` (0033). A new key rather than trusting
        old entries to age out, although an old entry would still be read
        safely — a missing status is `listed`. v3: `candidates`. v4: office order. */
-    ["statewide-races", "v4", ACTIVE_ELECTION_KIND],
+    ["statewide-races", "v5", SERVED_ARCHIVE_CYCLE.cycleKey],
     { revalidate: 3600, tags: ["races"] }
   )();
 }
@@ -198,7 +199,7 @@ async function fetchRacesById(raceIds: string[]): Promise<StatewideRace[]> {
   const { data, error } = await supabase
     .from("race")
     .select(RACE_COLUMNS)
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
     .in("race_id", raceIds);
   if (error) return [];
   const byId = new Map(((data ?? []) as RaceRow[]).map((r) => [r.race_id, r]));
@@ -211,7 +212,7 @@ async function fetchRacesById(raceIds: string[]): Promise<StatewideRace[]> {
 export function getRacesById(raceIds: string[]) {
   return unstable_cache(
     () => fetchRacesById(raceIds),
-    ["races-by-id", "v1", ACTIVE_ELECTION_KIND, ...raceIds],
+    ["races-by-id", "v2", SERVED_ARCHIVE_CYCLE.cycleKey, ...raceIds],
     { revalidate: 3600, tags: ["races"] }
   )();
 }

@@ -36,7 +36,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { urlNorm } from "./brief-rows.ts";
 import { COVERED_FIPS } from "./candidate-leads.ts";
 import { COVERED_COUNTIES } from "./counties.ts";
-import { ACTIVE_ELECTION } from "./election.ts";
+import { SERVED_ARCHIVE_CYCLE } from "./election-registry.ts";
 import { loadBallotRoster } from "./news-intake.ts";
 import { matchArticle, type RosterCandidate } from "./news-match.ts";
 import { OUTLETS, outletForUrl } from "./news-sources.ts";
@@ -745,7 +745,7 @@ export async function readContextRows(
   const { data, error } = await db
     .from("election_event")
     .select("event_type, county_fips, event_date, details_url, verified_by")
-    .eq("election", ACTIVE_ELECTION);
+    .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey);
   if (error) throw new Error(`could not read election_event: ${error.message}`);
   return { news, reviews, events: (data ?? []) as ContextRows["events"][number][] };
 }

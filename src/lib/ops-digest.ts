@@ -12,6 +12,7 @@
 import { BUDGETS, TASK_AGENTS, heldUntil, parseTaskRuns, type BudgetAgent, type TaskRun } from "./agent-budget.ts";
 import { orderCandidates, orderRaces } from "./ballot-order.ts";
 import { COVERED_COUNTIES } from "./counties.ts";
+import { SERVED_ARCHIVE_CYCLE } from "./election-registry.ts";
 import type { ElectionEvent } from "./notifications/election-events.ts";
 import {
   countiesWithOwnDates,
@@ -24,11 +25,11 @@ import {
 /* ---- constants ---------------------------------------------------------- */
 
 /* race.election and election_event.election for the cycle the guide serves.
-   Copies of ACTIVE_ELECTION_KIND and ACTIVE_ELECTION in src/lib/election.ts,
-   which imports through the @/ alias that plain Node and the scripts' strict
-   tsc run cannot resolve. scripts/verify-ops-digest.ts checks they match. */
-export const ELECTION_KIND = "general";
-export const ELECTION = "general_2026";
+   Derived from the reviewed archive-cycle registry (P0-01) — one source,
+   no copy to drift. The registry is plain-Node loadable (type-only
+   imports), so this module stays importable by scripts. */
+export const ELECTION_KIND = SERVED_ARCHIVE_CYCLE.electionKind;
+export const ELECTION = SERVED_ARCHIVE_CYCLE.cycleKey;
 
 export const SWEEP_ROUTE = "/api/cron/news-sweep";
 /* Spec §3.7 item 3: flagged when no R1 row is recorded within 6 hours of a

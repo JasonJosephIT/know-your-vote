@@ -14,7 +14,7 @@ import { listingCopy, raceStatusLine } from "@/lib/listing-copy";
 import { officeTitle } from "@/lib/office-title";
 import { spineOptions } from "@/lib/issue-pick";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { incumbencyFor } from "@/lib/incumbency";
 import { runningMatesFor } from "@/lib/running-mate";
 import { racePhotosFor } from "@/lib/headshots";
@@ -29,7 +29,8 @@ export async function generateStaticParams() {
     const { data } = await supabase
       .from("race")
       .select("race_id")
-      .eq("election", ACTIVE_ELECTION_KIND);
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds);
     return (data ?? []).map((r) => ({ raceId: r.race_id }));
   } catch {
     return [];
