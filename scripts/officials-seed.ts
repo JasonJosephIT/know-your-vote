@@ -40,6 +40,31 @@ export interface SeedReport {
   unresolved: string[];
 }
 
+/* A1 certification gate: a certified_* / took_office phase needs a REAL
+   certification instrument reference — a missing ref or text admitting
+   "pending attachment" fails loudly at build time. Statute citations are
+   basis evidence, not certificates. */
+export function assertCertificationGate(data: SeedData): void {
+  const bad: string[] = [];
+  for (const t of data.transitions) {
+    const claimsCertification = t.phase === "certified_winner_elect" || t.phase === "took_office";
+    const ref = t.certification_ref;
+    if (claimsCertification && (ref === null || /pending/i.test(ref))) {
+      bad.push(`${t.assertion_id} (phase ${t.phase}, ref ${ref ?? "NULL"})`);
+    }
+  }
+  for (const t of data.winnerTenures) {
+    if (t.certification_ref === null || /pending/i.test(t.certification_ref)) {
+      bad.push(`${t.holder_id} (winner_elect tenure, ref ${t.certification_ref ?? "NULL"})`);
+    }
+  }
+  if (bad.length > 0) {
+    throw new Error(
+      `A1 certification gate: pending/missing certification cannot claim certification: ${bad.join("; ")}`
+    );
+  }
+}
+
 /* The H09 guard. Throws on any city/special-district type. */
 export function assertNoRefusedTypes(data: SeedData): string[] {
   const refused: string[] = [];
@@ -58,6 +83,7 @@ export function assertNoRefusedTypes(data: SeedData): string[] {
 
 export function buildSeed(data: SeedData): { sql: string; report: SeedReport } {
   const refusedTypes = assertNoRefusedTypes(data);
+  assertCertificationGate(data);
 
   /* Every row needs a citation or it does not exist (§6 RLS invariant). */
   const sourceIds = new Set(data.sources.map((s) => s.source_id));
@@ -158,8 +184,8 @@ export function buildSeed(data: SeedData): { sql: string; report: SeedReport } {
      (unopposed / elected_in_primary) never show figures (§9). */
   for (const t of transitions) {
     L.push(
-      `INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, office_id, person_id, phase, projection_status, projection_basis, outcome_kind, actual_certification_ref, actual_certification_source_id, source_id, retrieved_at, verified_at)`,
-      `VALUES (${q(t.assertion_id)}, 'general_2026', ${q(t.contest_id)}, ${q(t.office_id)}, ${q(t.person_id)}, ${q(t.phase)}, ${q(t.projection_status)}, ${q(t.projection_basis)}, ${q(t.outcome_kind)}, ${q(t.certification_ref)}, ${q(t.certification_source_id)}, ${q(t.source_id)}, '${RETRIEVED_AT}', '${RETRIEVED_AT}')`,
+      `INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, office_id, person_id, phase, projection_status, projection_basis, outcome_kind, projection_source_id, actual_certification_ref, actual_certification_source_id, source_id, retrieved_at, verified_at)`,
+      `VALUES (${q(t.assertion_id)}, 'general_2026', ${q(t.contest_id)}, ${q(t.office_id)}, ${q(t.person_id)}, ${q(t.phase)}, ${q(t.projection_status)}, ${q(t.projection_basis)}, ${q(t.outcome_kind)}, ${q(t.projection_source_id)}, ${q(t.certification_ref)}, ${q(t.certification_source_id)}, ${q(t.source_id)}, '${RETRIEVED_AT}', '${RETRIEVED_AT}')`,
       `ON CONFLICT (assertion_id) DO NOTHING;`
     );
   }

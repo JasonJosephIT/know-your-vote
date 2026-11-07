@@ -37,6 +37,7 @@ import type { NewsItem } from "../types/app.ts";
 import type {
   CoverageState,
   OfficialAction,
+  OfficialPersonCandidate,
   OfficialBodyCheckpoint,
   OfficialOffice,
   OfficialOfficeCounty,
@@ -107,7 +108,39 @@ export interface OfficialProfileResult {
   tenures: Array<{ tenure: OfficialOfficeHolder; office: OfficialOffice }>;
   actions: SurfacedActionSet | null;
   portrait: OfficialPortrait | null;
+  /* Resolved public source URLs — source_id is an internal key, never a
+     URL (C review: resolve, don't leak IDs into hrefs). */
   sources: Array<{ source_id: string; url: string; publisher: string }>;
+  /* H18/H19 transition assertions for this person (P1-12/E): projected
+     incoming names, certification state, scheduled countdown evidence. */
+  transitions: OfficialTransitionAssertion[];
+  reason: string | null;
+}
+
+/* P1-12 reader seams (E owns the reviewed association rows/UI): read-only
+   accessors over official_person_candidate. NEVER name-only auto-link —
+   only reviewed bridge rows move. */
+export interface PersonCandidacy {
+  candidate_id: string;
+  legal_name: string;
+  race_id: string | null;
+  election: string | null;
+  linkSourceId: string;
+  linkVerifiedAt: string | null;
+}
+
+export interface PersonCandidaciesResult {
+  state: LoadState;
+  person: OfficialPerson | null;
+  candidacies: PersonCandidacy[];
+  reason: string | null;
+}
+
+export interface CandidatePersonResult {
+  state: LoadState;
+  candidate_id: string;
+  person: OfficialPerson | null;
+  linkVerified: boolean;
   reason: string | null;
 }
 
@@ -153,8 +186,17 @@ export interface CertifiedResultsResult {
     phase: OfficialTransitionAssertion["phase"];
     projection_status: OfficialTransitionAssertion["projection_status"];
     outcome_kind: OfficialTransitionAssertion["outcome_kind"];
+    /* A2: `projectedName` now RESOLVES the person's display name (H18
+       "names only"); `projectedPersonId` carries the stable ID additively
+       for consumers that need identity. */
+    /* The assertion's stable person (worker8 P1-12/projectionForPerson). */
+    personId: string;
     projectedName: string | null;
+    projectedPersonId: string | null;
     projectionAsOf: string | null;
+    /* Evidence text: the certification instrument ref when the contest is
+       certified, otherwise the projection basis (statute/canvass
+       provenance). Text is never a certification claim — `phase` is. */
     certificationEvidence: string | null;
     /* Figures only ever come from certificate-backed fixtures (H16).
        `no_figures` is the decided-without-numbers case (unopposed under
@@ -183,6 +225,26 @@ export interface OfficialsFetcher {
   personNews(personId: string): Promise<OfficialPersonNews[]>;
   getNews(ids: string[]): Promise<NewsItem[]>;
   transitionsForCycle(cycle: string): Promise<OfficialTransitionAssertion[]>;
+  transitionsForPerson(personId: string): Promise<OfficialTransitionAssertion[]>;
+  getSources(ids: string[]): Promise<SourceRow[]>;
+  personCandidacies(personId: string): Promise<OfficialPersonCandidate[]>;
+  personForCandidate(candidateId: string): Promise<OfficialPersonCandidate[]>;
+  getCandidates(ids: string[]): Promise<CandidateRow[]>;
+}
+
+/* The source fields the public DTOs expose (source rows stay behind the
+   fetcher). */
+export interface SourceRow {
+  source_id: string;
+  url: string;
+  publisher: string;
+}
+
+export interface CandidateRow {
+  candidate_id: string;
+  legal_name: string;
+  race_id: string | null;
+  election: string | null;
 }
 
 /* ------------------------------------------------------ input validation */
@@ -316,12 +378,14 @@ export function assembleProfile(
     actions: OfficialAction[];
     checkpoints: OfficialBodyCheckpoint[];
     portraits: OfficialPortrait[];
+    sources: SourceRow[];
+    transitions: OfficialTransitionAssertion[];
   },
   personId: string,
   asOf: Date
 ): OfficialProfileResult {
   const person = rows.persons.find((p) => p.person_id === personId && cited(p));
-  if (!person) return { state: "not_found", person: null, tenures: [], actions: null, portrait: null, sources: [], reason: "unknown_or_unverified_person" };
+  if (!person) return { state: "not_found", person: null, tenures: [], actions: null, portrait: null, sources: [], transitions: [], reason: "unknown_or_unverified_person" };
 
   const offices = BY_ID(rows.offices.filter(cited), "office_id");
   const tenures = rows.holders
@@ -374,8 +438,17 @@ export function assembleProfile(
      comprehensive/all-bills claim, never hidden by vote completeness. */
   const bills = surfaced.bills;
 
+  /* Resolve real source URLs: source_id is a key, never a URL. */
+  const sourceById = new Map(rows.sources.map((sr) => [sr.source_id, sr]));
   const sourceMap = new Map<string, { source_id: string; url: string; publisher: string }>();
-  for (const a of actions) sourceMap.set(a.source_id, { source_id: a.source_id, url: a.source_id, publisher: "" });
+  for (const a of actions) {
+    const sr = sourceById.get(a.source_id);
+    sourceMap.set(a.source_id, {
+      source_id: a.source_id,
+      url: sr?.url ?? "",
+      publisher: sr?.publisher ?? "",
+    });
+  }
 
   return {
     state: "ok",
@@ -390,6 +463,7 @@ export function assembleProfile(
     },
     portrait: pickPortrait(rows.portraits, personId),
     sources: [...sourceMap.values()],
+    transitions: rows.transitions.filter((t) => t.person_id === personId),
     reason: null,
   };
 }
@@ -546,7 +620,8 @@ export function assemblePersonNews(
 
 export function assembleCertifiedResults(
   transitions: OfficialTransitionAssertion[],
-  cycle: string
+  cycle: string,
+  persons: OfficialPerson[] = []
 ): CertifiedResultsResult {
   const byContest = new Map<string, OfficialTransitionAssertion>();
   for (const t of transitions) {
@@ -554,24 +629,40 @@ export function assembleCertifiedResults(
     if (t.retracted_at) continue;
     byContest.set(t.contest_id, t); /* latest reviewed assertion wins; history stays in the table */
   }
+  const nameOf = (personId: string): string | null =>
+    persons.find((p) => p.person_id === personId)?.display_name ?? null;
   return {
     state: "ok",
     cycle,
-    contests: [...byContest.values()].map((t) => ({
-      contest_id: t.contest_id,
-      phase: t.phase,
-      projection_status: t.projection_status,
-      outcome_kind: t.outcome_kind,
-      projectedName: t.projection_status === "projected" ? t.person_id : null,
-      projectionAsOf: t.projection_as_of,
-      certificationEvidence: t.actual_certification_ref,
-      figures:
-        t.outcome_kind === "unopposed" || t.outcome_kind === "elected_in_primary"
-          ? "no_figures"
-          : t.phase === "certified_winner_elect" || t.phase === "took_office"
-            ? "certificate_backed_only"
-            : "pending",
-    })),
+    contests: [...byContest.values()].map((t) => {
+      /* A1 public-seam gate: a certified phase needs a REAL instrument ref.
+         Missing or "pending attachment" evidence demotes to unofficial —
+         pending certification can never pass this seam. */
+      const claimsCertification =
+        t.phase === "certified_winner_elect" || t.phase === "took_office";
+      const refPendingOrMissing =
+        t.actual_certification_ref === null || /pending/i.test(t.actual_certification_ref);
+      const phase =
+        claimsCertification && refPendingOrMissing ? "unofficial" : t.phase;
+      const projected = t.projection_status === "projected";
+      return {
+        contest_id: t.contest_id,
+        phase,
+        projection_status: t.projection_status,
+        outcome_kind: t.outcome_kind,
+        personId: t.person_id,
+        projectedPersonId: projected ? t.person_id : null,
+        projectedName: projected ? nameOf(t.person_id) : null,
+        projectionAsOf: t.projection_as_of,
+        certificationEvidence: t.actual_certification_ref ?? t.projection_basis,
+        figures:
+          t.outcome_kind === "unopposed" || t.outcome_kind === "elected_in_primary"
+            ? "no_figures"
+            : phase === "certified_winner_elect" || phase === "took_office"
+              ? "certificate_backed_only"
+              : "pending",
+      };
+    }),
     reason: null,
   };
 }
@@ -657,6 +748,112 @@ function anonFetcher(): OfficialsFetcher {
       const { data } = await db.from("official_transition_assertion").select("*").eq("cycle_key", cycle);
       return (data ?? []) as OfficialTransitionAssertion[];
     },
+    async transitionsForPerson(personId) {
+      const db = await client();
+      const { data } = await db.from("official_transition_assertion").select("*").eq("person_id", personId);
+      return (data ?? []) as OfficialTransitionAssertion[];
+    },
+    async getSources(ids) {
+      const db = await client();
+      const { data } = await db.from("source").select("source_id, url, publisher").in("source_id", ids);
+      return (data ?? []) as SourceRow[];
+    },
+    async personCandidacies(personId) {
+      const db = await client();
+      const { data } = await db.from("official_person_candidate").select("*").eq("person_id", personId);
+      return (data ?? []) as OfficialPersonCandidate[];
+    },
+    async personForCandidate(candidateId) {
+      const db = await client();
+      const { data } = await db.from("official_person_candidate").select("*").eq("candidate_id", candidateId);
+      return (data ?? []) as OfficialPersonCandidate[];
+    },
+    async getCandidates(ids) {
+      const db = await client();
+      const { data } = await db.from("candidate")
+        .select("candidate_id, legal_name, race_id, election")
+        .in("candidate_id", ids);
+      return (data ?? []) as CandidateRow[];
+    },
+  };
+}
+
+/* P1-12 reader seams (names as consumed by worker8's transition-view
+   work): reviewed official_person_candidate rows only — never name-only
+   auto-link. E owns writing the reviewed rows; this side only reads. */
+export async function personCandidates(
+  personId: string,
+  fetcher: OfficialsFetcher = anonFetcher()
+): Promise<PersonCandidaciesResult> {
+  if (!validPersonId(personId)) {
+    return { state: "not_found", person: null, candidacies: [], reason: "invalid_person_id" };
+  }
+  const fetched = await withFetcher(fetcher, async (f) => {
+    const persons = await f.getPerson(personId);
+    const links = await f.personCandidacies(personId);
+    const candidates = await f.getCandidates([...new Set(links.map((l) => l.candidate_id))]);
+    const byId = new Map(candidates.map((c) => [c.candidate_id, c]));
+    return {
+      person: persons.find((p) => p.person_id === personId && cited(p)) ?? null,
+      candidacies: links
+        .filter(cited)
+        .map((l) => {
+          const c = byId.get(l.candidate_id);
+          return c
+            ? {
+                candidate_id: c.candidate_id,
+                legal_name: c.legal_name,
+                race_id: c.race_id,
+                election: c.election,
+                linkSourceId: l.source_id,
+                linkVerifiedAt: l.verified_at,
+              }
+            : null;
+        })
+        .filter((x): x is PersonCandidacy => x !== null),
+    };
+  });
+  if (!fetched.result) {
+    return { state: "unavailable", person: null, candidacies: [], reason: fetched.error };
+  }
+  return {
+    state: fetched.result.person ? "ok" : "not_found",
+    person: fetched.result.person,
+    candidacies: fetched.result.candidacies,
+    reason: fetched.result.person ? null : "unknown_or_unverified_person",
+  };
+}
+
+export async function candidatePerson(
+  candidateId: string,
+  fetcher: OfficialsFetcher = anonFetcher()
+): Promise<CandidatePersonResult> {
+  if (!/^[A-Za-z0-9._:-]{1,80}$/.test(candidateId)) {
+    return { state: "not_found", candidate_id: candidateId, person: null, linkVerified: false, reason: "invalid_candidate_id" };
+  }
+  const fetched = await withFetcher(fetcher, async (f) => {
+    const links = await f.personForCandidate(candidateId);
+    const reviewed = links.filter(cited);
+    if (reviewed.length === 0) return { person: null, linkVerified: false };
+    /* One candidate links to at most one VERIFIED person (0063 partial
+       unique) — if data ever disagrees, resolve nothing. */
+    const personIds = [...new Set(reviewed.map((l) => l.person_id))];
+    if (personIds.length > 1) return { person: null, linkVerified: false };
+    const persons = await f.getPerson(personIds[0]);
+    return {
+      person: persons.find((p) => p.person_id === personIds[0] && cited(p)) ?? null,
+      linkVerified: true,
+    };
+  });
+  if (!fetched.result) {
+    return { state: "unavailable", candidate_id: candidateId, person: null, linkVerified: false, reason: fetched.error };
+  }
+  return {
+    state: fetched.result.person ? "ok" : "not_found",
+    candidate_id: candidateId,
+    person: fetched.result.person,
+    linkVerified: fetched.result.linkVerified,
+    reason: fetched.result.person ? null : "no_reviewed_person_link",
   };
 }
 
@@ -722,7 +919,7 @@ export async function getOfficial(
   fetcher: OfficialsFetcher = anonFetcher()
 ): Promise<OfficialProfileResult> {
   if (!validPersonId(personId)) {
-    return { state: "not_found", person: null, tenures: [], actions: null, portrait: null, sources: [], reason: "invalid_person_id" };
+    return { state: "not_found", person: null, tenures: [], actions: null, portrait: null, sources: [], transitions: [], reason: "invalid_person_id" };
   }
   const fetched = await withFetcher(fetcher, async (f) => {
     const persons = await f.getPerson(personId);
@@ -731,7 +928,13 @@ export async function getOfficial(
     const actions = await f.personActions([...new Set(holders.map((h) => h.holder_id))]);
     const checkpoints = await f.checkpoints();
     const portraits = await f.portraitsFor([personId]);
-    return assembleProfile({ persons, holders, offices, actions, checkpoints, portraits }, personId, asOf);
+    const transitions = await f.transitionsForPerson(personId);
+    const sources = await f.getSources([...new Set(actions.map((a) => a.source_id))]);
+    return assembleProfile(
+      { persons, holders, offices, actions, checkpoints, portraits, sources, transitions },
+      personId,
+      asOf
+    );
   });
   return (
     fetched.result ?? {
@@ -741,6 +944,7 @@ export async function getOfficial(
       actions: null,
       portrait: null,
       sources: [],
+      transitions: [],
       reason: fetched.error,
     }
   );
@@ -805,7 +1009,13 @@ export async function getOfficialNews(
    snapshot/import behind the rows; this function never falls back to
    unofficial figures and never labels anyone a winner before certification. */
 export async function getCertifiedResults(cycle: string, fetcher: OfficialsFetcher = anonFetcher()): Promise<CertifiedResultsResult> {
-  const fetched = await withFetcher(fetcher, async (f) => assembleCertifiedResults(await f.transitionsForCycle(cycle), cycle));
+  const fetched = await withFetcher(fetcher, async (f) => {
+    const transitions = await f.transitionsForCycle(cycle);
+    const persons = (
+      await Promise.all([...new Set(transitions.map((t) => t.person_id))].map((p) => f.getPerson(p)))
+    ).flat();
+    return assembleCertifiedResults(transitions, cycle, persons);
+  });
   return fetched.result ?? { state: "unavailable", cycle, contests: [], reason: fetched.error };
 }
 

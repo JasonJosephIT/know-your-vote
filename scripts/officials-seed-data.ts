@@ -8,10 +8,11 @@
    papered over):
    - Term dates: none of the roster pages state term start/end dates, so
      every roster tenure is `pending_term_dates` — a roster assertion, never
-     an invented January date (spec §6 "Current vs winner-elect"). No
-     winner_elect rows for counted 2026 contests (no verified certification
-     evidence at retrieval, spec §9); the 8 decided-seat membership
-     exceptions ARE covered as winner-elect — see the H18/H19 section
+     an invented January date (spec §6 "Current vs winner-elect"). NO
+     winner_elect tenure rows are seeded at all: counted 2026 contests have
+     no verified certification evidence (spec §9), and the 8 decided-seat
+     membership exceptions are carried as unofficial/projected transitions
+     only (A1 — statute is not a certificate) — see the H18/H19 section
      below.
    - FL legislators (state senate/house seats intersecting the four covered
      counties): UNRESOLVED here — the county legislative-delegation pages
@@ -98,8 +99,11 @@ export interface SeedTransition {
   outcome_kind: "counted_contest" | "unopposed" | "elected_in_primary" | "appointed" | "unknown";
   projection_status: "none" | "projected" | "corrected" | "retracted";
   projection_basis: string | null;
-  certification_ref: string;
-  certification_source_id: string;
+  projection_source_id: string | null;
+  /* NULL unless a REAL certification instrument is attached (A1): a ref
+     containing "pending attachment" must never satisfy a certified phase. */
+  certification_ref: string | null;
+  certification_source_id: string | null;
   source_id: string;
 }
 
@@ -382,9 +386,9 @@ export const SEED: SeedData = {
   unresolved: [
     "FL legislators (state senate/house seats intersecting Miami-Dade, Broward, Hillsborough, Orange): UNRESOLVED — no verified roster retrieved in this pass and no verified district->county crosswalk exists (P1-01/P1-07 own it). Not seeded; no fake crosswalk.",
     "US House district -> county coverage rows: UNRESOLVED pending the same verified crosswalk. The 28 seats and holders ARE seeded (D01); their official_office_county rows wait. County pages will show them under partially_resolved/unavailable coverage, honestly labelled.",
-    "Term dates for roster tenures: UNRESOLVED — roster pages state no term start/end; roster tenures seeded as pending_term_dates (roster assertion). Counted 2026 contests carry no winner_elect rows (no verified certification evidence at retrieval, spec §9); the 8 decided-seat exceptions are covered separately as winner-elect (H18/H19).",
+    "Term dates for roster tenures: UNRESOLVED — roster pages state no term start/end; roster tenures seeded as pending_term_dates (roster assertion).",
     "FL-20 (Sheila Cherfilus-McCormick): house.gov roster cell carried a 'Vacancy' annotation beside the name at retrieval. Seeded as the listed occupant; revisit before treating the tenure as settled.",
-    "Future tenure evidence: none to seed. 'Separate future tenure evidence' requires certification or appointment sources (spec §6); none were verified in this pass.",
+    "Future tenure evidence: none seeded. winner_elect tenures require attached certification instruments (spec §6, review A1); the 8 decided-seat exceptions are carried as unofficial/projected transitions only and create no tenures. Counted 2026 contests likewise have no verified certification evidence at retrieval (spec §9).",
   ],
 };
 
@@ -392,24 +396,30 @@ export const SEED: SeedData = {
 
    pe0 excluded 8 Miami-Dade races that never reached the Nov 3 ballot:
    7 unopposed under F.S. 101.151(7) and CC8 decided in the Aug 18 primary.
-   Those winners still take office. The transition layer covers each as
-   certified winner-elect with NAMES AND SOURCES ONLY — no figures, ever
-   (§9: unopposed/primary-decided status is never certified numerical
-   results). The 6 commission winners also get winner_elect tenure rows
-   (the "separate future tenure evidence" of P1-03); the 2 school-board
-   winners get transition coverage only, since school boards are outside
-   the Phase 1 roster (D01: "not yet covered").
+   Those winners still take office — but "deemed elected by statute" and
+   "decided in the primary" are NOT certification instruments (C review A1,
+   H16/H18: never call them winners until certified; statute is not a
+   certificate). Until each SOE/DOS instrument is attached, these 8 live in
+   the UNOFFICIAL/PROJECTED lane: names only, projection_status='projected',
+   projection_basis carrying the honest unopposed/primary-decided fact and
+   its provenance, phase='unofficial'. actual_certification_* stays NULL —
+   a ref containing "pending attachment" must never satisfy a certified
+   phase (guard in buildSeed + the public seam + 0063 CHECK).
 
-   Certification basis recorded per row: F.S. 101.151(7) qualifying
-   certification / Aug primary canvass, with the reviewed provenance
+   When an instrument is verified: flip the row to certified_winner_elect
+   with certification_ref = the instrument and its own source row, and only
+   then consider winner_elect tenures (none are seeded now — a projection
+   never creates a winner_elect/current tenure). The 2 school-board winners
+   stay transition-only (school_board is outside the Phase 1 roster, D01).
+
+   Provenance of the decided facts (basis, not certification):
    0057_miami_dade_decided_seats.sql (VoterFocus 'Elected', read
-   2026-10-13) + 0032_county_seats_decided.sql. The SOE's own instrument
-   should be attached when verified (unresolved list). */
+   2026-10-13) + 0032_county_seats_decided.sql (F.S. 101.151(7) rule). */
 
-const DECIDED_REF_UNOPPOSED =
-  "F.S. 101.151(7) qualifying certification; provenance 0057_miami_dade_decided_seats.sql (VoterFocus 'Elected', read 2026-10-13) + 0032_county_seats_decided.sql; SOE instrument pending attachment";
-const DECIDED_REF_PRIMARY =
-  "Aug 18, 2026 primary canvass certification; provenance 0057_miami_dade_decided_seats.sql (VoterFocus 'Elected', read 2026-10-13) + 0032_county_seats_decided.sql (elected_in_primary); SOE instrument pending attachment";
+const BASIS_UNOPPOSED =
+  "Unopposed — F.S. 101.151(7) deeming rule at qualifying; provenance 0057_miami_dade_decided_seats.sql (VoterFocus 'Elected', read 2026-10-13) + 0032_county_seats_decided.sql. SOE/DOS certification instrument NOT attached — not a certified outcome";
+const BASIS_PRIMARY =
+  "Decided in the Aug 18, 2026 primary (elected_in_primary); provenance 0057_miami_dade_decided_seats.sql (VoterFocus 'Elected', read 2026-10-13) + 0032_county_seats_decided.sql. SOE primary canvass instrument NOT attached — not a certified outcome";
 
 /* The 8 winners (MEMBERSHIP_EXCEPTIONS order). */
 const decided: Array<{
@@ -418,50 +428,39 @@ const decided: Array<{
   slug: string;
   name: string;
   outcome: "unopposed" | "elected_in_primary";
-  ref: string;
+  basis: string;
 }> = [
-  { contest: "FL-DAD-CC1-general", office_id: "off:md-cc-1", slug: "steve-gallon-iii", name: "Steve Gallon III", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-CC4-general", office_id: "off:md-cc-4", slug: "micky-steinberg", name: "Micky Steinberg", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-CC6-general", office_id: "off:md-cc-6", slug: "natalie-milian-orbis", name: "Natalie Milian Orbis", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-CC8-general", office_id: "off:md-cc-8", slug: "danielle-cohen-higgins", name: "Danielle Cohen Higgins", outcome: "elected_in_primary", ref: DECIDED_REF_PRIMARY },
-  { contest: "FL-DAD-CC10-general", office_id: "off:md-cc-10", slug: "anthony-rodriguez", name: "Anthony Rodriguez", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-CC12-general", office_id: "off:md-cc-12", slug: "juan-carlos-jc-bermudez", name: 'Juan Carlos "JC" Bermudez', outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-SB4-general", office_id: null, slug: "roberto-j-alonso", name: "Roberto J. Alonso", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
-  { contest: "FL-DAD-SB6-general", office_id: null, slug: "maria-rojas", name: "Maria Rojas", outcome: "unopposed", ref: DECIDED_REF_UNOPPOSED },
+  { contest: "FL-DAD-CC1-general", office_id: "off:md-cc-1", slug: "steve-gallon-iii", name: "Steve Gallon III", outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-CC4-general", office_id: "off:md-cc-4", slug: "micky-steinberg", name: "Micky Steinberg", outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-CC6-general", office_id: "off:md-cc-6", slug: "natalie-milian-orbis", name: "Natalie Milian Orbis", outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-CC8-general", office_id: "off:md-cc-8", slug: "danielle-cohen-higgins", name: "Danielle Cohen Higgins", outcome: "elected_in_primary", basis: BASIS_PRIMARY },
+  { contest: "FL-DAD-CC10-general", office_id: "off:md-cc-10", slug: "anthony-rodriguez", name: "Anthony Rodriguez", outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-CC12-general", office_id: "off:md-cc-12", slug: "juan-carlos-jc-bermudez", name: 'Juan Carlos "JC" Bermudez', outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-SB4-general", office_id: null, slug: "roberto-j-alonso", name: "Roberto J. Alonso", outcome: "unopposed", basis: BASIS_UNOPPOSED },
+  { contest: "FL-DAD-SB6-general", office_id: null, slug: "maria-rojas", name: "Maria Rojas", outcome: "unopposed", basis: BASIS_UNOPPOSED },
 ];
 
-/* The 6 commission winners take office on the D01-covered seats -> winner_elect
-   tenures (future tenure evidence). The 2 school-board winners stay
-   transition-only. */
-export const SEED_WINNER_TENURES: SeedWinnerTenure[] = decided
-  .filter((d) => d.office_id !== null)
-  .map((d) => ({
-    holder_id: `ten:${d.office_id!.replace(/^off:/, "")}:elect-2026`,
-    office_id: d.office_id!,
-    person_id: `per:${d.slug}`,
-    county_fips: "12086",
-    certification_ref: d.ref,
-    source_id: "src:fs-101-151",
-  }));
+/* A1: NO winner_elect tenures are seeded. A statutory deeming rule is not a
+   certification instrument, and a projection never creates a
+   winner_elect/current tenure. The generator keeps the winnerTenures
+   capability for the day instruments are attached and reviewed. */
+export const SEED_WINNER_TENURES: SeedWinnerTenure[] = [];
 
 export const SEED_TRANSITIONS: SeedTransition[] = decided.map((d) => ({
   assertion_id: `tr:${d.contest.toLowerCase()}`,
   contest_id: d.contest,
   office_id: d.office_id,
   person_id: `per:${d.slug}`,
-  phase: "certified_winner_elect",
+  phase: "unofficial",
   outcome_kind: d.outcome,
-  projection_status: "none",
-  projection_basis: null,
-  certification_ref: d.ref,
-  certification_source_id: "src:fs-101-151",
+  projection_status: "projected",
+  projection_basis: d.basis,
+  projection_source_id: "src:fs-101-151",
+  certification_ref: null,
+  certification_source_id: null,
   source_id: "src:fs-101-151",
 }));
 
-/* Persons the decided-seat winners need (3 not already in the roster:
-   Gallon succeeds Gilbert in District 1; the two school-board winners exist
-   for transition identity only). The other 5 winners are already seeded
-   current holders re-elected. */
 export const SEED_DECIDED_PERSONS: SeedPerson[] = [
   { person_id: "per:steve-gallon-iii", display_name: "Steve Gallon III", source_id: "src:fs-101-151" },
   { person_id: "per:roberto-j-alonso", display_name: "Roberto J. Alonso", source_id: "src:fs-101-151" },
@@ -491,5 +490,5 @@ SEED.persons.push(...SEED_DECIDED_PERSONS);
 SEED.winnerTenures.push(...SEED_WINNER_TENURES);
 SEED.transitions.push(...SEED_TRANSITIONS);
 SEED.unresolved.push(
-  "Decided-seat certification instruments: the 8 H18/H19 winner-elect transitions cite F.S. 101.151(7) + 0057/0032 provenance; the Miami-Dade SOE's own qualifying/primary canvass instrument is pending attachment (src:md-soe-elected records the SOE page). No figures are stored or shown for these contests (§9)."
+  "Decided-seat certification instruments: the 8 H18/H19 transitions are seeded as unofficial/projected (A1) with basis F.S. 101.151(7) deeming / Aug primary + 0057/0032 provenance. The Miami-Dade SOE's qualifying/primary canvass instrument is NOT attached (src:md-soe-elected records the SOE page only) — until it is, no certified phase and no winner_elect tenures for these seats. No figures are stored or shown for these contests (§9)."
 );
