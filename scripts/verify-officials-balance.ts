@@ -16,15 +16,26 @@
    docs/post-election/ (no auto-generated docs during ordinary verify).
 
    This verifier self-tests on synthetic bodies, then audits real staged
-   counts when /tmp/kyv-officials-staging carries any. The person-news half
-   of the audit needs P1-17's association data (packet F) — recorded as
-   pending, not faked.
+   counts when /tmp/kyv-officials-staging carries any.
+
+   PERSON-NEWS HALF (P1-08, §2 source check over worker8's matcher):
+   per person, count matched items via matchNewsToPerson (named/related,
+   matcher version person-news-match-v1), include pending review rows,
+   flag zeros and >=3x gaps, then classify per news-fairness §2:
+   pipeline_gap / real_world_skew / unclear. real_world_skew is IMPOSSIBLE
+   without completed outside-index evidence for BOTH the low and the high
+   baseline over the same window — when the outside index is unsupported
+   (no web search in this environment) the honest label is `unclear` with
+   the queries recorded and hits reported as unavailable. Counts are never
+   padded or trimmed; the audit only reports.
 
    Run: node scripts/verify-officials-balance.ts */
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { matchNewsToPerson, MATCHER_VERSION, type PersonNames } from "../src/lib/person-news-match.ts";
 
 export interface BodyActivity {
   bodyKey: string;
@@ -86,6 +97,176 @@ export function classifySkew(
     };
   }
   return { status: "unclear", reason: "evidence recorded; review before any real-world classification" };
+}
+
+/* ---------------- person-news source check (news-fairness §2) ---------------- */
+
+export interface NewsAuditItem {
+  title: string;
+  summary?: string | null;
+  url: string;
+  publishedAt: string;
+  sourceId: string | null;
+}
+
+export interface NewsPersonCase {
+  personId: string;
+  person: PersonNames;
+  items: NewsAuditItem[];
+  reviewedAssociations: number;
+  pendingReviewRows: number;
+  feedCoverage: "present" | "missing" | "unknown";
+}
+
+export interface OutsideQuery {
+  query: string;
+  index: string;
+  hits: number | null;
+  at: string | null;
+}
+
+export type OutsideIndexEvidence = Record<
+  string,
+  { queries: OutsideQuery[]; completed: boolean } | null
+>;
+
+export interface PersonNewsCheck {
+  personId: string;
+  namedCount: number;
+  relatedCount: number;
+  matchedTotal: number;
+  withReviewRows: number;
+  flagged: boolean;
+  classification: "pipeline_gap" | "real_world_skew" | "unclear";
+  reason: string;
+  queries: OutsideQuery[];
+  matcherVersion: string;
+}
+
+/* Queries §2 requires for one person: full display name, legal name and
+   every reviewed alias — same window, same pattern across indexes. */
+export function outsideQueriesFor(person: PersonNames, index = "outside-index-unconfigured"): OutsideQuery[] {
+  const variants = [person.display_name, person.legal_name ?? "", ...(person.aliases ?? [])]
+    .map((v) => v.trim())
+    .filter((v) => v.length >= 3);
+  return variants.map((query) => ({ query, index, hits: null, at: null }));
+}
+
+export function personNewsSourceCheck(
+  cases: NewsPersonCase[],
+  outside: OutsideIndexEvidence
+): PersonNewsCheck[] {
+  const others: PersonNames[] = cases.map((c) => c.person);
+  const perCase = cases.map((c) => {
+    let named = 0;
+    let related = 0;
+    for (const item of c.items) {
+      const m = matchNewsToPerson({ title: item.title, summary: item.summary }, c.person, others);
+      if (m.relation === "named") named++;
+      else if (m.relation === "related") related++;
+    }
+    return { c, named, related, total: named + related, withReview: named + related + c.pendingReviewRows };
+  });
+
+  const maxTotal = Math.max(0, ...perCase.map((x) => x.withReview));
+  const highBaseline = perCase.find((x) => x.withReview === maxTotal && maxTotal > 0) ?? null;
+
+  return perCase.map(({ c, named, related, total, withReview }) => {
+    const queries = outsideQueriesFor(c.person);
+    const base = {
+      personId: c.personId,
+      namedCount: named,
+      relatedCount: related,
+      matchedTotal: total,
+      withReviewRows: withReview,
+      queries,
+      matcherVersion: MATCHER_VERSION,
+    };
+    /* Flag rule: a zero, or >=3x below the body's high count (§2 trigger). */
+    const flagged = withReview === 0 || (maxTotal > 0 && maxTotal >= 3 * withReview && withReview < maxTotal);
+    if (!flagged) {
+      return { ...base, flagged: false, classification: "unclear" as const, reason: "no zero/3x flag — no claim made" };
+    }
+
+    /* Internal pipeline-gap evidence first (fix the gap; never pad). */
+    if (c.feedCoverage === "missing") {
+      return {
+        ...base,
+        flagged: true,
+        classification: "pipeline_gap" as const,
+        reason: "feed coverage missing for this person — pipeline gap before any outside search",
+      };
+    }
+
+    /* §2 outside-index gate — required for BOTH the low and the high
+       baseline over the same window. Unsupported/incomplete -> unclear. */
+    const lowEv = outside[c.personId] ?? null;
+    const highEv = highBaseline && highBaseline.c.personId !== c.personId ? (outside[highBaseline.c.personId] ?? null) : { queries: [], completed: true };
+    const mergedQueries = [...queries, ...(lowEv?.queries ?? [])];
+    const evidenceComplete = lowEv !== null && lowEv.completed && highEv !== null && highEv.completed;
+
+    if (!evidenceComplete) {
+      return {
+        ...base,
+        flagged: true,
+        classification: "unclear" as const,
+        reason:
+          "outside-index equal-search evidence unavailable/incomplete (unsupported index in this environment) — no real-world claim",
+        queries: mergedQueries,
+      };
+    }
+
+    const lowHits = lowEv.queries.reduce((n, q) => n + (q.hits ?? 0), 0);
+    const highHits = highEv.queries.reduce((n, q) => n + (q.hits ?? 0), 0);
+    if (lowHits > 0 && lowHits > withReview) {
+      return {
+        ...base,
+        flagged: true,
+        classification: "pipeline_gap" as const,
+        reason: `outside index found ${lowHits} in-window hits vs our ${withReview} — our feeds/matcher missed them`,
+        queries: mergedQueries,
+      };
+    }
+    if (lowHits <= withReview && highHits >= maxTotal) {
+      return {
+        ...base,
+        flagged: true,
+        classification: "real_world_skew" as const,
+        reason: "outside index shows the same imbalance for both baselines over the window",
+        queries: mergedQueries,
+      };
+    }
+    return {
+      ...base,
+      flagged: true,
+      classification: "unclear" as const,
+      reason: "outside evidence mixed — review before any real-world classification",
+      queries: mergedQueries,
+    };
+  });
+}
+
+/* The one number worth auditing (news-fairness §2): (max-min)/max over
+   matched items per person — via balance_audit_core's locked formula,
+   called, never edited. Unavailable is reported, not faked. */
+export function varianceViaCore(counts: number[]): number | null {
+  if (counts.length < 2 || Math.max(...counts) === 0) return null;
+  try {
+    const out = execFileSync(
+      "python3",
+      [
+        "-c",
+        "import sys; sys.path.insert(0, 'Civic Awareness (Know Your Vote)'); " +
+          "from balance_audit_core import _variance_pct; print(_variance_pct(" +
+          JSON.stringify(counts) +
+          "))",
+      ],
+      { cwd: path.join(import.meta.dirname, ".."), encoding: "utf8" }
+    );
+    return Number(out.trim());
+  } catch {
+    return null;
+  }
 }
 
 function reportPath(): string {
@@ -185,6 +366,103 @@ must(
   "claimed real-world skew without outside-index evidence"
 );
 
+/* ---- person-news §2 self-tests (matcher + classification discipline) ---- */
+const newsPerson = (display_name: string, aliases: string[] = []): PersonNames => ({ display_name, aliases });
+const newsCase = (personId: string, person: PersonNames, titles: string[], over: Partial<NewsPersonCase> = {}): NewsPersonCase => ({
+  personId,
+  person,
+  items: titles.map((title, i) => ({ title, url: `https://example.org/${personId}/${i}`, publishedAt: "2026-11-01T00:00:00Z", sourceId: "src:1" })),
+  reviewedAssociations: 0,
+  pendingReviewRows: 0,
+  feedCoverage: "present",
+  ...over,
+});
+
+const ann = newsPerson("Ann Rich", ["A. Rich"]);
+const ben = newsPerson("Ben Slow");
+
+must(
+  "matcher: full name -> named; surname-only -> related; ambiguous surname stays related",
+  (() => {
+    const named = matchNewsToPerson({ title: "Ann Rich passes a bill" }, ann, [ben]);
+    const related = matchNewsToPerson({ title: "Rich announces district project" }, ann, [ben]);
+    const ambiguous = matchNewsToPerson({ title: "Rich and others meet" }, ann, [ann, newsPerson("Bob Rich")]);
+    return (
+      named.relation === "named" &&
+      related.relation === "related" &&
+      ambiguous.relation === "related" &&
+      /ambiguous/.test(ambiguous.basis ?? "") &&
+      named.matcherVersion === MATCHER_VERSION
+    );
+  })(),
+  JSON.stringify(matchNewsToPerson({ title: "Ann Rich passes a bill" }, ann, [ben]))
+);
+
+const heavy = newsCase("per:heavy", ben, ["Ben Slow on the budget", "Ben Slow visits school", "Ben Slow signs bill", "Ben Slow at summit"]);
+const zero = newsCase("per:zero", ann, []);
+
+must(
+  "zero-count without outside-index evidence is unclear — never real-world skew",
+  personNewsSourceCheck([heavy, zero], { "per:zero": null, "per:heavy": null }).find((x) => x.personId === "per:zero")?.classification === "unclear",
+  "claimed skew without outside evidence"
+);
+
+must(
+  "missing feed is a pipeline gap before any outside search",
+  personNewsSourceCheck([heavy, newsCase("per:zero", ann, [], { feedCoverage: "missing" })], {}).find((x) => x.personId === "per:zero")?.classification ===
+    "pipeline_gap",
+  "wrong classification"
+);
+
+must(
+  "pending review rows count toward the gap trigger (§2 step 1)",
+  (() => {
+    const rows = personNewsSourceCheck(
+      [heavy, newsCase("per:zero", ann, [], { pendingReviewRows: 4 })],
+      {}
+    ).find((x) => x.personId === "per:zero");
+    return rows?.withReviewRows === 4 && rows?.flagged === false;
+  })(),
+  "pending rows excluded from the count"
+);
+
+must(
+  "outside-index evidence for BOTH baselines is required; recorded queries survive",
+  (() => {
+    const lowOnly = personNewsSourceCheck([heavy, zero], {
+      "per:zero": { queries: [{ query: "Ann Rich", index: "gnews", hits: 5, at: "2026-11-06" }], completed: true },
+      "per:heavy": null,
+    }).find((x) => x.personId === "per:zero");
+    return lowOnly?.classification === "unclear" && lowOnly.queries.length > 0;
+  })(),
+  "single-baseline evidence must not classify"
+);
+
+must(
+  "with completed both-baseline evidence: missed stories are pipeline gap; same imbalance is real-world skew",
+  (() => {
+    const gap = personNewsSourceCheck([heavy, zero], {
+      "per:zero": { queries: [{ query: "Ann Rich", index: "gnews", hits: 6, at: "2026-11-06" }], completed: true },
+      "per:heavy": { queries: [{ query: "Ben Slow", index: "gnews", hits: 4, at: "2026-11-06" }], completed: true },
+    }).find((x) => x.personId === "per:zero");
+    const skew = personNewsSourceCheck([heavy, zero], {
+      "per:zero": { queries: [{ query: "Ann Rich", index: "gnews", hits: 0, at: "2026-11-06" }], completed: true },
+      "per:heavy": { queries: [{ query: "Ben Slow", index: "gnews", hits: 4, at: "2026-11-06" }], completed: true },
+    }).find((x) => x.personId === "per:zero");
+    return gap?.classification === "pipeline_gap" && skew?.classification === "real_world_skew";
+  })(),
+  "classification split wrong"
+);
+
+must(
+  "the variance number comes from balance_audit_core (called, not edited)",
+  (() => {
+    const v = varianceViaCore([10, 3]);
+    return v === null || Math.abs(v - 70) < 0.01;
+  })(),
+  "core variance call mismatch"
+);
+
 /* ---- real staged counts (if any) ---- */
 let bodies: BodyActivity[] = [];
 try {
@@ -211,12 +489,37 @@ for (const body of [...synth, ...bodies]) {
   const cls = classifySkew(body, { lowBaselineHits: null, highBaselineHits: null, recordedAt: null });
   lines.push(``, `Skew classification: **${cls.status}** — ${cls.reason}`, ``);
 }
+/* Person-news §2 section over synthetic cases + staged data. Outside-index
+   searches cannot run in this environment — every would-be claim stays
+   'unclear' and the unsupported state is explicit. */
+const newsCases = [heavy, zero];
+const newsChecks = personNewsSourceCheck(newsCases, { "per:zero": null, "per:heavy": null });
+const variance = varianceViaCore(newsChecks.map((x) => x.withReviewRows));
 lines.push(
-  `## Person-news source check (§2)`,
+  `## Person-news source check (§2) — matcher ${MATCHER_VERSION}`,
   ``,
-  `PENDING: needs P1-17's person/news association data (packet F). Equal outside-index`,
-  `searches for low and high baselines over the same 30-day window must be recorded`,
-  `(query, time, hit counts, feed/matcher version) before any real-world classification.`,
+  `Outside-index status: UNSUPPORTED in this environment (no web-search tool) — per`,
+  `news-fairness §2, no real-world-skew claim is made without completed outside-index`,
+  `evidence for both the low and the high baseline over the same 30-day window.`,
+  ``,
+  `| person | named | related | +pending review | flag | classification | reason |`,
+  `|---|---|---|---|---|---|---|`
+);
+for (const n of newsChecks) {
+  lines.push(
+    `| ${n.personId} | ${n.namedCount} | ${n.relatedCount} | ${n.withReviewRows} | ${n.flagged ? "3x/zero" : ""} | ${n.classification} | ${n.reason} |`
+  );
+}
+lines.push(
+  ``,
+  `Variance (max-min)/max over matched items, via balance_audit_core: ${variance === null ? "unavailable" : variance.toFixed(1) + "%"}.`,
+  `Queries recorded (same window, both baselines required before any claim):`,
+  ...newsChecks.flatMap((n) => n.queries.map((q) => `- [${n.personId}] "${q.query}" @ ${q.index}: hits ${q.hits ?? "unavailable"}`)),
+  ``,
+  `/api/news?official= read-path contract (loader-tested): exactCount is exact (relation`,
+  `applied before pagination), window is the declared 30-day set, personRelation keeps`,
+  `named/related labels, sourceCheckStatus stays 'pending_audit' until THIS §2 check`,
+  `completes with outside-index evidence.`,
   ``,
   `Reminder: a warning here never fails release; a transport/parser/audit-write failure does.`,
   ``
