@@ -3,6 +3,10 @@ import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { privacyDeployment } from "../deployment";
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export const metadata = {
   title: "How privacy works — Know Your Vote",
   alternates: { canonical: "/privacy/how-it-works" },

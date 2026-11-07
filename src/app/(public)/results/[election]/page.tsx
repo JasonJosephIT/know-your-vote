@@ -45,6 +45,10 @@ function cycleForSlug(slug: string): string | null {
   return ARCHIVE_CYCLES.map((c) => c.cycleKey).find((k) => slugFor(k) === slug) ?? null;
 }
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export async function generateMetadata({
   params,
 }: {

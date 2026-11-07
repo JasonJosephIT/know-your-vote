@@ -18,6 +18,7 @@
 
    Run: node scripts/verify-nav-section.ts */
 
+import { readFileSync } from "node:fs";
 import {
   activeNavItem,
   isActivePath,
@@ -135,6 +136,67 @@ for (const path of ["/ballot", "/races/x", "/candidates/x", "/measures/x"]) {
   check(
     `old URL highlights Elections: ${path}`,
     activeNavItem(path)?.key === "elections"
+  );
+}
+
+/* --- 5. P1-13 review P3s: the caching contract ------------------------ */
+
+/* N3: SectionNavMode must stay request-API-free and scope-constant. A
+   cookie or header read here would make every shared-layout page dynamic
+   (or leak one visitor's county into cached HTML). */
+const read = (p: string) =>
+  readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const strip = (s: string) =>
+  s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const navMode = strip(read("src/components/nav/SectionNavMode.tsx"));
+check(
+  "SectionNavMode reads no cookies/headers/searchParams (layout stays static-safe)",
+  !/\b(cookies|headers|searchParams|draftMode|connection|unstable_noStore)\b/.test(
+    navMode.replace(/getElectionMode|promoteElections|SectionNav/g, "")
+  ) && !/next\/headers/.test(navMode)
+);
+check(
+  "SectionNavMode scope is the constant statewide read",
+  /countyFips:\s*null/.test(navMode) && !/DISTRICT_COOKIE|COUNTY_COOKIE|kyv\./.test(navMode)
+);
+check(
+  "SectionNavMode reads the verified mode seam only",
+  /getElectionMode\(/.test(navMode)
+);
+
+/* N2: static pages bake the nav order at build, so every public page must
+   refresh at least daily (revalidate <= 86400) or be per-request dynamic.
+   That bounds how stale the D08 promotion can be when the 60-day window
+   opens or an election passes. */
+const PAGES = [
+  "src/app/(public)/about/page.tsx",
+  "src/app/(public)/ballot/page.tsx",
+  "src/app/(public)/candidates/page.tsx",
+  "src/app/(public)/candidates/[candidateId]/page.tsx",
+  "src/app/(public)/measures/[measureId]/page.tsx",
+  "src/app/(public)/methodology/page.tsx",
+  "src/app/(public)/news/page.tsx",
+  "src/app/(public)/news/outlet/page.tsx",
+  "src/app/(public)/news/outlet/[slug]/page.tsx",
+  "src/app/(public)/officials/page.tsx",
+  "src/app/(public)/officials/directory/page.tsx",
+  "src/app/(public)/page.tsx",
+  "src/app/(public)/privacy/page.tsx",
+  "src/app/(public)/privacy/how-it-works/page.tsx",
+  "src/app/(public)/races/[raceId]/page.tsx",
+  "src/app/(public)/races/[raceId]/issues/page.tsx",
+  "src/app/(public)/results/[election]/page.tsx",
+  "src/app/(public)/terms/page.tsx",
+];
+for (const p of PAGES) {
+  const src = strip(read(p));
+  const dynamic = /cookies\(\)|force-dynamic/.test(src);
+  const m = src.match(/export const revalidate = (\d+)/);
+  const ok = dynamic || (m !== null && Number(m[1]) <= 86400);
+  check(
+    `nav order cannot stay stale >1 day: ${p}`,
+    ok,
+    dynamic ? "dynamic" : m ? `revalidate=${m[1]}` : "no revalidate, not dynamic"
   );
 }
 

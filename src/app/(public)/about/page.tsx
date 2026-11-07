@@ -5,6 +5,10 @@ import { DONATE_URL } from "@/components/features/SitePrompts";
 import { Art } from "@/components/brand/Art";
 import { LedgeArt } from "@/components/brand/Ledge";
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export const metadata = {
   title: "About — Know Your Vote",
   alternates: { canonical: "/about" },

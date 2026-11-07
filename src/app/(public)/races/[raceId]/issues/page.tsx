@@ -51,6 +51,10 @@ export async function generateMetadata({ params, searchParams }: Props) {
   };
 }
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export default async function RaceIssuesPage({ params, searchParams }: Props) {
   const { raceId } = await params;
   const { pick } = await searchParams;
