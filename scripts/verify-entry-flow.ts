@@ -4,8 +4,10 @@
    1. The district picker saves on submit, never on change (WCAG 3.2.2): a
       collapsed <select> fires change on arrow keys (Windows) and type-ahead,
       so committing on change navigated away on the first keystroke.
-   2. Every width has a way to the shared ballot: the section nav lists "/"
-      first, because the wordmark is hidden below md.
+   2. Every width has a way home and to the ballot (P1-13 nav rewrite): the
+      model carries "/" as This Week first in the canonical order (the
+      wordmark is hidden below md), and amendment pages and /ballot light
+      the Elections section — H15's four-item nav, not the old Ballot tab.
    3. The race page's "Other issues they raise" intro makes no claim that an
       issue is quoted for one candidate only (13 of FL-GOV's 17 are not).
    4. A race or measure ID that isn't readable doesn't promise it is coming
@@ -60,23 +62,34 @@ check(
   /border-border-input bg-surface px-3 py-3 text-body/.test(select)
 );
 
-/* ---- 2. a way to the ballot at every width ------------------------------- */
+/* ---- 2. a way home and to the ballot at every width (P1-13) -------------- */
 const nav = code("src/components/nav/SectionNav.tsx");
-const firstHref = nav.match(/const items = \[\s*\{\s*href: "([^"]+)"/)?.[1];
-check('the section nav lists "/" first', firstHref === "/", String(firstHref));
+const navModel = code("src/components/nav/nav-model.ts");
+check(
+  'the nav model carries "/" as This Week',
+  /key: "this-week",\s*href: "\/",\s*label: "This Week"/.test(navModel)
+);
+check(
+  'the canonical order lists "/" first',
+  navModel.indexOf('key: "this-week"') < navModel.indexOf('key: "officials"') &&
+    navModel.indexOf('key: "officials"') < navModel.indexOf('key: "news"') &&
+    navModel.indexOf('key: "news"') < navModel.indexOf('key: "elections"')
+);
 {
   /* The items render through one Link in items.map; its class must not hide
      it at any width (the wordmark's `hidden … md:block` is the failure). */
   const itemLink = nav.match(/items\.map\(\(item\) => \{[\s\S]*?<Link[\s\S]*?className=\{`([^`]*)`\}/)?.[1] ?? "";
   check(
-    "the section items, Ballot included, show at every width",
+    "the section items show at every width",
     itemLink.length > 0 && !/(^|\s)hidden(\s|$)/.test(itemLink),
     itemLink
   );
 }
 check(
-  "amendment pages and /ballot light up the Ballot section",
-  /href: "\/",\s*label: "Ballot",\s*alsoMatch: \["\/measures", "\/ballot"\]/.test(nav)
+  "amendment pages and /ballot light up the Elections section",
+  /key: "elections",\s*href: "\/ballot",\s*label: "Elections",\s*alsoMatch: \[[^\]]*"\/measures"[^\]]*\]/.test(
+    navModel
+  )
 );
 
 /* ---- 3. the "Other issues" intro ----------------------------------------- */

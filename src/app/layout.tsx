@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Inter, IBM_Plex_Mono } from "next/font/google";
 import Script from "next/script";
-import { SectionNav } from "@/components/nav/SectionNav";
+import { SectionNavMode } from "@/components/nav/SectionNavMode";
 import { SiteFooter } from "@/components/nav/SiteFooter";
 import { SitePrompts } from "@/components/features/SitePrompts";
 import { COVERED_COUNTIES } from "@/lib/counties";
@@ -214,7 +214,7 @@ export default function RootLayout({
             strategy="afterInteractive"
           />
         )}
-        <SectionNav />
+        <SectionNavMode />
         <SitePrompts />
         {/* The skip link's target. tabIndex={-1} lets the jump move focus
             here, so the next Tab is the first stop in the page; it takes no
