@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAnonServerClient } from "@/lib/supabase/server";
 import { COVERED_COUNTIES, resolveZip, ZIP_RE } from "@/lib/resolve";
 import { dedupeByUrl } from "@/lib/news-feed";
+import { getOfficialNews } from "@/lib/officials";
 import { ISSUE_FILTER_IDS, issueFilterIds } from "@/lib/news-issues";
 import { type NewsSource } from "@/lib/news-labels";
 import { newsScopes } from "@/lib/news-scope";
@@ -52,6 +53,13 @@ const params = z.object({
     .enum(ISSUE_FILTER_IDS as [string, ...string[]])
     .optional()
     .catch(undefined),
+  /* P1-17 (§8): a stable official person ID. The person relation is
+     applied BEFORE dedupe/pagination and distinct counting — never a
+     50-row proxy for "all stories". */
+  official: z
+    .string()
+    .regex(/^per:[a-z0-9][a-z0-9-]{0,80}$/)
+    .optional(),
 });
 
 /* News scoped to the voter: items for their races, their county, their
@@ -72,6 +80,57 @@ export async function GET(request: NextRequest) {
   });
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid location" }, { status: 400 });
+  }
+
+  /* P1-17: person-scoped news. The relation (named/related) is applied in
+     C's loader before pagination and distinct counting, so `exactCount` is
+     the exact collected count for the declared window — never the row
+     limit standing in for "all stories" (§8). Legacy candidate-scoped
+     queries below are untouched. */
+  if (parsed.data.official) {
+    const result = await getOfficialNews(
+      parsed.data.official,
+      {
+        state: "FL",
+        countyFips: parsed.data.county ?? null,
+        district: null,
+        precision: parsed.data.county ? "county_wide" : "unavailable",
+      },
+      new Date()
+    );
+    if (result.state === "not_found") {
+      return NextResponse.json({ error: "Unknown person" }, { status: 404 });
+    }
+    if (result.state === "unavailable") {
+      return NextResponse.json({ error: "Couldn't load these stories." }, { status: 503 });
+    }
+    return NextResponse.json({
+      items: result.items.map(({ news, relation }) => {
+        const outlet = news.url ? outletForUrl(news.url) : null;
+        return {
+          id: news.id,
+          itemType: news.item_type,
+          title: news.title,
+          summary: news.summary,
+          url: news.url,
+          imageUrl: news.image_url ?? null,
+          raceId: news.race_id,
+          candidateId: news.candidate_id,
+          countyFips: news.county_fips,
+          publishedAt: news.published_at,
+          issues: news.issues ?? [],
+          /* Lean stays out of card payloads (news-fairness.md §1); the
+             outlet page carries the disclosure. */
+          source: null,
+          outletDomain: outlet?.domain ?? null,
+          personRelation: relation,
+        };
+      }),
+      exactCount: result.exactCount,
+      window: result.window,
+      sourceCheckStatus: result.sourceCheckStatus,
+      nextCursor: result.nextCursor,
+    });
   }
 
   let metro = parsed.data.metro ?? null;
