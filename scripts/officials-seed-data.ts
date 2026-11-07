@@ -444,7 +444,7 @@ export const SEED_WINNER_TENURES: SeedWinnerTenure[] = decided
     source_id: "src:fs-101-151",
   }));
 
-export const SEED_TRANSITIONS: SeedTransition[] = decided.map((d, i) => ({
+export const SEED_TRANSITIONS: SeedTransition[] = decided.map((d) => ({
   assertion_id: `tr:${d.contest.toLowerCase()}`,
   contest_id: d.contest,
   office_id: d.office_id,

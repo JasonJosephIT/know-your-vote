@@ -19,7 +19,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SEED, RETRIEVED_AT, type SeedData, type SeedTransition, type SeedWinnerTenure } from "./officials-seed-data.ts";
+import { SEED, RETRIEVED_AT, type SeedData } from "./officials-seed-data.ts";
 import { isSeedRefused } from "../src/lib/officials-positions.ts";
 import type { PositionType } from "../src/types/schema.ts";
 
