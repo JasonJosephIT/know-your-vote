@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -363,7 +364,7 @@ export function VotingInfo({
           <p className="text-body-sm text-on-surface-muted">
             No email needed:{" "}
             <a
-              href={`/api/calendar/general_2026.ics${countyFips ? `?county=${countyFips}` : ""}`}
+              href={`/api/calendar/${SERVED_ARCHIVE_CYCLE.cycleKey}.ics${countyFips ? `?county=${countyFips}` : ""}`}
               className="underline underline-offset-2 hover:text-on-surface"
             >
               add the key dates to your calendar (downloads a file)

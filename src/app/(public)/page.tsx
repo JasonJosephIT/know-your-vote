@@ -283,8 +283,13 @@ export default async function Home({
           />
           {scope.kind !== "all" && <ScopeNote scope={scope} allHref="/" />}
 
+          {/* One archive label per rendered ballot section (review F8),
+              whichever branch renders. */}
           {scope.kind === "county" || scope.kind === "district" ? (
-            <ScopedRaces scope={scope} />
+            <>
+              <ArchiveLabel mode={electionMode} />
+              <ScopedRaces scope={scope} />
+            </>
           ) : (
             <>
               <ArchiveLabel mode={electionMode} />

@@ -22,6 +22,7 @@ import {
   easternToday,
   eventsForCounty,
   nextReminder,
+  noUpcomingReason,
 } from "@/lib/notifications/schedule";
 import {
   rehearsalSubscription,
@@ -134,9 +135,8 @@ async function run(request: NextRequest) {
      rehearsal branch, so a rehearsal POST cannot bypass it. No send
      claims, no cohort expansion, no send. Existing subscribers are
      untouched. */
-  const hasUpcoming = events.some((e) => e.event_date >= today);
-  if (!hasUpcoming) {
-    const reason = `no upcoming verified event after ${today}`;
+  const reason = noUpcomingReason(events, today);
+  if (reason) {
     console.log(`send-reminders: zero-send — ${reason}`);
     return NextResponse.json({
       due: 0,

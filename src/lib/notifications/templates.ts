@@ -2,6 +2,7 @@ import { z } from "zod";
 /* Relative, with the extension: scripts/verify-reminder-schedule.ts loads
    this file in plain Node, which doesn't know the @/ alias. */
 import { COVERED_COUNTIES, coveredCounty } from "../counties.ts";
+import { SERVED_ARCHIVE_CYCLE } from "../election-registry.ts";
 import type { ElectionEvent } from "./election-events";
 
 /* Template registry (plan A7b) — the ONLY place notification copy exists
@@ -277,7 +278,11 @@ export function welcomeEmail(p: WelcomeEmailParams): {
     ? coveredCounty(earlyStartRow.county_fips)?.name
     : undefined;
   const countyFips = p.events.find((e) => e.county_fips)?.county_fips;
-  const calendarUrl = `${p.origin}/api/calendar/general_2026.ics${countyFips ? `?county=${countyFips}` : ""}`;
+  /* The calendar file for the cycle these dates belong to (review F2) —
+     not an assumed-active literal. */
+  const cycleKey =
+    p.events.find((e) => e.election)?.election ?? SERVED_ARCHIVE_CYCLE.cycleKey;
+  const calendarUrl = `${p.origin}/api/calendar/${cycleKey}.ics${countyFips ? `?county=${countyFips}` : ""}`;
 
   const dateLines = [
     registration && `Registration deadline: ${registration}`,

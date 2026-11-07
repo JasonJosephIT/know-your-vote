@@ -143,12 +143,22 @@ const GENERAL_2026_MEMBERS: ArchiveCycleMember[] = [
 ];
 
 /* Reviewed membership exceptions (P0-01 membership review, 2026-11-06).
-   Eight Miami-Dade seats arrive from migration 0057 but are NOT on the
-   November 3 ballot and are NOT in the reviewed roster; per the
-   orchestrator's decision tree each is dispositioned here with its cited
-   reason. The race rows stay in the database (draft publication) — nothing
-   is deleted, and a later founder decision to publish one is a cited
-   'keep' exception plus fixture review, not a silent edit. */
+
+   THE DISPOSITION RULE IS FIXTURE MEMBERSHIP: general_2026 membership is
+   exactly the reviewed ballot-roster fixture (scripts/fixtures/roster/
+   ballot-roster-2026-10-08.json) plus any 'keep' exception below — not
+   "on the Nov 3 ballot". Equally off-ballot decided seats (e.g.
+   FL-BRO-CC2-general, unopposed) ARE members because the fixture carries
+   them; these eight are NOT because the fixture predates their migration
+   (0057, read 2026-10-13). Do not "fix" the asymmetry by adding these or
+   dropping the Broward seats: change the fixture after review, or record
+   a cited exception.
+
+   The race rows stay in the database (draft publication) — nothing is
+   deleted, and a later founder decision to publish one is a cited 'keep'
+   exception plus fixture review, not a silent edit. Reasons below carry
+   the provenance (F.S. 101.151(7) / elected_in_primary) as evidence, not
+   as the disposition rule. */
 export type MembershipException = {
   raceId: string;
   /* 'keep' = accepted into general membership with a citation.
@@ -163,8 +173,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC1-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Steve Gallon III). F.S. 101.151(7) " +
-      "keeps the contest off the ballot entirely — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Steve Gallon III); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql (F.S. 101.151(7) rule)",
@@ -173,8 +184,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC4-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Micky Steinberg). Off the ballot per " +
-      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Micky Steinberg); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",
@@ -183,8 +195,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC6-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Natalie Milian Orbis). Off the ballot " +
-      "per F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Natalie Milian Orbis); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",
@@ -193,10 +206,12 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC8-general",
     disposition: "excluded",
     reason:
-      "Decided in the August 18, 2026 primary (Danielle Cohen Higgins beat " +
-      "John Edward DuBois and Martha Vega Hero; elected_in_primary). Not " +
-      "moved to primary_2026.members: the race row carries election='general', " +
-      "so a primary-scoped read could never reach it — documented here instead.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: decided in the August 18, 2026 primary (Danielle Cohen " +
+      "Higgins beat John Edward DuBois and Martha Vega Hero; " +
+      "elected_in_primary). Not moved to primary_2026.members: the race " +
+      "row carries election='general', so a primary-scoped read could " +
+      "never reach it — documented here instead.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus 'Elected' status, read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql (elected_in_primary definition)",
@@ -205,8 +220,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC10-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Anthony Rodriguez). Off the ballot per " +
-      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Anthony Rodriguez); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",
@@ -215,8 +231,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-CC12-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Juan Carlos Bermudez). Off the ballot " +
-      "per F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Juan Carlos Bermudez); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",
@@ -225,8 +242,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-SB4-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Roberto J. Alonso). Off the ballot per " +
-      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Roberto J. Alonso); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",
@@ -235,8 +253,9 @@ export const MEMBERSHIP_EXCEPTIONS: readonly MembershipException[] = [
     raceId: "FL-DAD-SB6-general",
     disposition: "excluded",
     reason:
-      "Unopposed: no opponent filed (Maria Rojas). Off the ballot per " +
-      "F.S. 101.151(7) — never on the Nov 3 ballot.",
+      "Not in the reviewed ballot-roster fixture (the disposition rule). " +
+      "Provenance: unopposed — no opponent filed (Maria Rojas); " +
+      "F.S. 101.151(7) keeps the contest off the ballot.",
     source:
       "supabase/migrations/0057_miami_dade_decided_seats.sql (VoterFocus list read 2026-10-13); " +
       "supabase/migrations/0032_county_seats_decided.sql",

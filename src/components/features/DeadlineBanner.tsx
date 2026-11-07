@@ -50,7 +50,12 @@ export async function DeadlineBanner({
      H19 until the contests are seated — not 30 days. */
   if (!isElectionSeason(mode.mode)) return null;
 
-  const allEvents = await homeElectionEvents();
+  /* Read the cycle the mode is actually serving (review F9): a second
+     cycle driving the season must not leave the banner dateless while its
+     own verified dates exist. */
+  const allEvents = await homeElectionEvents(
+    mode.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey
+  );
   const scope =
     countyFips && countiesWithOwnDates(allEvents).includes(countyFips)
       ? countyFips

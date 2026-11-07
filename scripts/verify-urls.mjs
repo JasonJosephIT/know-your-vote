@@ -57,9 +57,13 @@ for (const entry of baseline) {
   check(`${entry.path} declares a canonical`, hasCanonical, "add alternates: { canonical } to the page metadata");
   if (entry.exactCanonical !== false) {
     const wanted = canonicalSourceForm(entry);
+    /* Match the declared canonical VALUE (quotes or template literal), not
+       a bare substring (review F10): `"/"` must not pass on any slash. */
+    const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const exact = new RegExp("canonical:\\s*[\"'`]" + escaped + "[\"'`]");
     check(
       `${entry.path} canonical matches the baseline (${wanted})`,
-      source.includes(wanted),
+      exact.test(source),
       "the declared canonical drifted from the baseline entry"
     );
   }

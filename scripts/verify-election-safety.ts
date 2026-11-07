@@ -19,7 +19,9 @@ import {
   dueReminders,
   dueRemindersByScope,
   isoDaysBefore,
+  noUpcomingReason,
 } from "../src/lib/notifications/schedule.ts";
+import { isElectionSeason } from "../src/lib/election.ts";
 import {
   REMINDER_OFFSETS,
 } from "../src/lib/notifications/schedule.ts";
@@ -131,9 +133,22 @@ function ev(eventDate: string, id: string): ElectionEvent {
     "signup answers a stable out-of-season response",
     signup.includes('reason: "out-of-season"') && signup.includes("available: false")
   );
+  /* Gate polarity (review F5): the 409 sits inside `if (!isElectionSeason(...))`
+     — an inverted or dead gate fails this. */
   check(
-    "signup gate sits before the body is parsed",
-    signup.indexOf("out-of-season") < signup.indexOf("safeParse")
+    "signup gate is exactly 'not election season' (polarity)",
+    /if \(!isElectionSeason\(season\.mode\)\)/.test(signup),
+    "the 409 must be what the NOT-season branch returns"
+  );
+  check(
+    "signup gate runs before any storage or send",
+    signup.indexOf("out-of-season") < signup.indexOf("voting_info_subscription") &&
+      signup.indexOf("out-of-season") < signup.indexOf("resend.emails.send") &&
+      signup.indexOf("out-of-season") < signup.indexOf("markWelcomeSent(")
+  );
+  check(
+    "signup gate is scoped to the resolved county (review F6)",
+    /getElectionMode\(new Date\(\), \{\s*state: "FL",\s*countyFips: resolved\.countyFips \?\? null,\s*\}\)/.test(signup)
   );
   check(
     "subscribers are never deleted by the gate",
@@ -159,6 +174,12 @@ function ev(eventDate: string, id: string): ElectionEvent {
     "cron no-event gate runs before the rehearsal branch",
     gate !== -1 && rehearsal !== -1 && gate < rehearsal
   );
+  /* Gate polarity (review F5): the zero-send is what `if (reason)` returns,
+     with the reason coming from the pure seam. */
+  check(
+    "cron gate is exactly 'no upcoming reason' (polarity)",
+    /const reason = noUpcomingReason\(events, today\);\s*if \(reason\)/.test(cron)
+  );
   check(
     "zero-send carries a logged reason",
     cron.includes("send-reminders: zero-send") && /reason/.test(cron.slice(gate, gate + 900))
@@ -166,6 +187,32 @@ function ev(eventDate: string, id: string): ElectionEvent {
   check(
     "cron authenticates before anything else",
     cron.indexOf("Unauthorized") < cron.indexOf("dueRemindersByScope(events")
+  );
+
+  /* The pure seams driven across their inputs — the behavioral truth
+     behind the polarity greps above. */
+  const future = [
+    { ...ev("2026-12-01", "ev-future") } as ElectionEvent,
+  ];
+  check("isElectionSeason opens in pre-election", isElectionSeason("pre-election") === true);
+  check("isElectionSeason opens in election-window", isElectionSeason("election-window") === true);
+  check("isElectionSeason closes in post-election", isElectionSeason("post-election") === false);
+  check("isElectionSeason closes in off-season", isElectionSeason("off-season") === false);
+  check(
+    "noUpcomingReason blocks when every date is past",
+    noUpcomingReason([ev("2026-11-03", "ev-past")] as ElectionEvent[], "2027-03-01") !== null
+  );
+  check(
+    "noUpcomingReason passes when a date is ahead",
+    noUpcomingReason(future, "2026-11-06") === null
+  );
+  check(
+    "noUpcomingReason passes on the event day itself",
+    noUpcomingReason([ev("2026-11-03", "ev-today")] as ElectionEvent[], "2026-11-03") === null
+  );
+  check(
+    "noUpcomingReason blocks on an empty calendar (fail-closed for sends)",
+    noUpcomingReason([], "2026-11-06") !== null
   );
 }
 

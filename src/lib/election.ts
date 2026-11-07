@@ -128,6 +128,13 @@ function applicableCycleDates(
   scope: ElectionScope,
   asOf: string
 ): CycleDates[] {
+  /* Two definitions of "verified" meet at this seam (review F11): the mode
+     filters on the public verified_at stamp (spec rev3 §4.1 says
+     "verified_at stamped"; anon can never see verified_by), while the send
+     paths filter on verified_by (election-events.ts). Schema allows either
+     column alone (0007) — a row stamped with only one would answer one
+     seam and not the other. Aligning the pair is a data/migration concern,
+     out of pe0's no-migration scope. */
   const verified = events.filter(
     (e) =>
       e.event_type === "election_day" &&

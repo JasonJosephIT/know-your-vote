@@ -172,7 +172,7 @@ check(
 check("a narrowed view says what it shows and links back to /", /<ScopeNote scope=\{scope\} allHref="\/" \/>/.test(home));
 check(
   "county and district render ScopedRaces; all and statewide the shared ballot, tracked as before",
-  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <ScopedRaces scope=\{scope\} \/> \) : \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?\{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(home)
+  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?<ScopedRaces scope=\{scope\} \/> <\/> \) : \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?\{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(home)
 );
 {
   const gate = home.indexOf("{showAll && (");

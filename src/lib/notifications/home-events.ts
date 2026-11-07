@@ -25,17 +25,23 @@ import { createAnonServerClient } from "@/lib/supabase/server";
    Moved here from DeadlineBanner (layout pass 2026-10-11) so the home
    masthead reads the same cached entry; the key is unchanged. */
 const cachedEvents = unstable_cache(
-  async (): Promise<ElectionEvent[]> =>
-    publicElectionEvents(await createAnonServerClient(), SERVED_ARCHIVE_CYCLE.cycleKey),
-  ["deadline-banner-events-by-county", SERVED_ARCHIVE_CYCLE.cycleKey],
+  async (cycleKey: string): Promise<ElectionEvent[]> =>
+    publicElectionEvents(await createAnonServerClient(), cycleKey),
+  ["deadline-banner-events-by-county"],
   { revalidate: 3600, tags: ["election-dates"] }
 );
 
 /* [] on any failure: no verified dates means no banner and no masthead
-   date line, never a guessed date. */
-export async function homeElectionEvents(): Promise<ElectionEvent[]> {
+   date line, never a guessed date.
+
+   cycleKey defaults to the served archive cycle; pass the mode's cycle
+   when a different cycle is driving the season (review F9) so the banner
+   shows that cycle's verified dates rather than none. */
+export async function homeElectionEvents(
+  cycleKey: string = SERVED_ARCHIVE_CYCLE.cycleKey
+): Promise<ElectionEvent[]> {
   try {
-    return await cachedEvents();
+    return await cachedEvents(cycleKey);
   } catch {
     return [];
   }
