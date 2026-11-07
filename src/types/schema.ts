@@ -429,6 +429,16 @@ export type TransitionPhase =
 
 export type ProjectionStatus = "none" | "projected" | "corrected" | "retracted";
 
+/* How the contest was decided (0063, §9/H16): a counted contest may carry
+   certified figures; unopposed (F.S. 101.151(7)) and primary-decided seats
+   are decided without numbers and must never show any. */
+export type OutcomeKind =
+  | "counted_contest"
+  | "unopposed"
+  | "elected_in_primary"
+  | "appointed"
+  | "unknown";
+
 export interface OfficialTransitionAssertion {
   assertion_id: string;
   cycle_key: string;
@@ -438,6 +448,7 @@ export interface OfficialTransitionAssertion {
   phase: TransitionPhase;
   projection_status: ProjectionStatus;
   projection_basis: string | null;
+  outcome_kind: OutcomeKind;
   projection_source_id: string | null;
   projection_retrieved_at: string | null;
   projection_as_of: string | null;
