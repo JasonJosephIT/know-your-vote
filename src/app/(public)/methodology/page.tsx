@@ -765,8 +765,15 @@ export default async function MethodologyPage() {
         <h2 className="text-h2">What we don&rsquo;t cover</h2>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
           <li>
-            <strong>Records and votes.</strong> We don&rsquo;t cover what a
-            candidate has done in office, how they voted, or what they passed.
+            <strong>Officials&rsquo; records: covered under a fixed rule, not a
+            promise of everything.</strong> What an official has done in office
+            appears on their profile under one rule applied to everyone —
+            see{" "}
+            <a href="#officials-records" className={linkClass}>
+              Officials, records and results
+            </a>{" "}
+            below. We still don&rsquo;t score those records, rate them, or write
+            biographies.
           </li>
           <li>
             <strong>Fact-checks.</strong> We don&rsquo;t rate whether what a
@@ -801,6 +808,78 @@ export default async function MethodologyPage() {
           </a>
           .
         </p>
+      </section>
+
+      <section id="officials-records" className="flex flex-col gap-2">
+        <h2 className="text-h2">Officials, records and results</h2>
+        <p className="text-body">
+          Officials&rsquo; profiles and the results page describe what is
+          verified right now — not everything that exists. Every claim below
+          matches the state of the data as shipped.
+        </p>
+        <ul className="flex list-disc flex-col gap-2 pl-5 text-body">
+          <li>
+            <strong>One fixed rule for &ldquo;What they have done&rdquo;.</strong>{" "}
+            Every individual recorded final-passage floor vote in the last 12
+            months, plus every bill the person primarily sponsored in the
+            supported history. No party, no &ldquo;key votes&rdquo;, no scores.
+            The same rule for everyone.
+          </li>
+          <li>
+            <strong>Votes appear only when a body&rsquo;s record is complete.</strong>{" "}
+            If we have not verified a complete voting record for a legislative
+            body, the votes section is hidden for every member of that body —
+            not silently partial. County commissions are roster-only so far:
+            their votes are not ingested. Federal and Florida legislative
+            retrieval is partial: some sessions and members are not yet
+            covered, and the profiles say so.
+          </li>
+          <li>
+            <strong>Term dates are often not yet verified.</strong> Roster
+            records without sourced term dates say &ldquo;Term dates not yet
+            verified&rdquo; instead of guessing a start date.
+          </li>
+          <li>
+            <strong>Portraits need provenance.</strong> An official government
+            portrait, or another image only with our explicit confirmation;
+            otherwise you see initials. Every card is the same size.
+          </li>
+          <li>
+            <strong>Results: no certified claims without a certificate.</strong>{" "}
+            The eight Miami-Dade seats decided before the general election
+            (seven unopposed under F.S. 101.151(7), one decided in the August
+            primary) are labelled &ldquo;Elected unopposed&rdquo; or
+            &ldquo;Elected in the August primary&rdquo; with their evidence —
+            never &ldquo;certified&rdquo;, and never with vote totals. No
+            contest shows certified figures until a certification instrument
+            for that contest has been verified. At the time of writing that is
+            zero contests.
+          </li>
+          <li>
+            <strong>Projections are unofficial and names-only.</strong> When we
+            show a projected incoming official it is labelled unofficial, with
+            its source and time, and it never changes who holds the seat today.
+          </li>
+          <li>
+            <strong>People are linked, never guessed.</strong> A profile links
+            to a candidacy page only where a reviewed association ties the two
+            records together. Losing candidates keep their pages; nothing is
+            merged by name.
+          </li>
+          <li>
+            <strong>News counts are collection counts.</strong> The number of
+            stories we collected for a person is not a measure of their
+            importance or activity. Our source-gap checks are still pending
+            review, and the outside comparisons those checks need are not
+            supported in this environment — so any coverage-skew reading is
+            labelled unclear, not real-world fact.
+          </li>
+          <li>
+            <strong>The weekly email is not here yet.</strong> It is our next
+            milestone. Nothing on this site signs you up for it or implies it is
+            already sending.
+          </li>
+        </ul>
       </section>
 
       <section className="flex flex-col gap-2">
