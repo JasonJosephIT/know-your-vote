@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CandidateBrief } from "@/components/features/CandidateBrief";
+import { OfficialCrosslink } from "@/components/features/OfficialCrosslink";
 import { CandidateContact } from "@/components/features/CandidateContact";
 import { CandidateListing } from "@/components/features/CandidateListing";
 import { CandidateNews } from "@/components/features/CandidateNews";
@@ -176,6 +177,7 @@ export default async function CandidatePage({
         </p>
       )}
       <TrackView event="brief_viewed" />
+      <OfficialCrosslink candidateId={candidateId} />
       <CandidateBrief
         data={detail.brief}
         headingLevel="h2"

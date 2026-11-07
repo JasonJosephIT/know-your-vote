@@ -5,6 +5,7 @@ import { portraitEligible } from "@/lib/official-ui";
 import {
   cachedOfficial,
   getCertifiedResults,
+  personCandidates,
   validPersonId,
   type OfficialProfileResult,
 } from "@/lib/officials";
@@ -150,7 +151,11 @@ export default async function OfficialProfilePage({
   }
 
   const person = result.person;
-  const contests = (await getCertifiedResults(SERVED_ARCHIVE_CYCLE.cycleKey)).contests;
+  const [certified, links] = await Promise.all([
+    getCertifiedResults(SERVED_ARCHIVE_CYCLE.cycleKey),
+    personCandidates(personId),
+  ]);
+  const contests = certified.contests;
   const { block: projection, note: projectionNote } = projectionForPerson(contests, personId);
   const current = result.tenures.find((t) => t.tenure.tenure_status === "current");
   const winnerElect = result.tenures.find((t) => t.tenure.tenure_status === "winner_elect");
@@ -245,11 +250,36 @@ export default async function OfficialProfilePage({
 
       <section aria-label="What they say" className="flex flex-col gap-2">
         <h2 className="text-h3 text-on-surface">What they say</h2>
-        <p className="text-body text-on-surface-muted">
-          Dated statements from their own campaign material appear here when a
-          reviewed link to a candidacy exists. None are linked yet; nothing is
-          invented for this section.
-        </p>
+        {links.state === "ok" && links.candidacies.length > 0 ? (
+          <>
+            <p className="text-body-sm text-on-surface-muted">
+              Dated candidate-era material, kept in its original context:
+            </p>
+            <ul className="flex flex-col gap-1">
+              {links.candidacies.map((c) => (
+                <li key={c.candidate_id} className="text-body-sm">
+                  <Link
+                    href={`/candidates/${c.candidate_id}`}
+                    className="text-primary underline underline-offset-2"
+                  >
+                    2026 candidacy ({c.election}) &mdash; {c.legal_name}
+                  </Link>
+                  <span className="text-caption text-on-surface-muted">
+                    {" \u00b7 "}
+                    {c.race_id}
+                    {c.linkVerifiedAt ? ` \u00b7 linked ${c.linkVerifiedAt.slice(0, 10)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-body text-on-surface-muted">
+            Dated statements from their own campaign material appear here when a
+            reviewed link to a candidacy exists. None are linked yet; nothing is
+            invented for this section.
+          </p>
+        )}
       </section>
 
       <section aria-label="What they have done" className="flex flex-col gap-2">
