@@ -85,7 +85,9 @@ const contest = (over: Partial<Contest>): Contest => ({
   phase: "unofficial",
   projection_status: "none",
   outcome_kind: "counted_contest",
+  personId: "per:other",
   projectedName: null,
+  projectedPersonId: null,
   projectionAsOf: null,
   certificationEvidence: null,
   figures: "pending",
@@ -94,15 +96,16 @@ const contest = (over: Partial<Contest>): Contest => ({
 
 {
   const { block } = projectionForPerson(
-    [contest({ projection_status: "projected", projectedName: "per:fixture", projectionAsOf: "2026-11-06T20:00:00Z" })],
+    [contest({ projection_status: "projected", projectedPersonId: "per:fixture", projectedName: "Fixture Person", projectionAsOf: "2026-11-06T20:00:00Z" })],
     "per:fixture"
   );
-  check("projection matches on the stable person ID", block?.names.join() === "per:fixture");
+  check("projection matches on the stable person ID (projectedPersonId)", block !== null);
+  check("projection displays the resolved name, never an ID", block?.names.join() === "Fixture Person");
   check("projection label is the exact H18 text", block?.label === "Projected incoming · Unofficial returns");
 }
 {
   const { block, note } = projectionForPerson(
-    [contest({ projection_status: "projected", projectedName: null })],
+    [contest({ projection_status: "projected", projectedPersonId: null, projectedName: null })],
     "per:fixture"
   );
   check("no person match -> no block, no note", block === null && note === null);
@@ -111,7 +114,7 @@ const contest = (over: Partial<Contest>): Contest => ({
   /* Same person projected while holding a seat: the projection is a
      separate view; the tenure view above still says Current. */
   const { block } = projectionForPerson(
-    [contest({ projection_status: "projected", projectedName: "per:fixture" })],
+    [contest({ projection_status: "projected", projectedPersonId: "per:fixture", projectedName: "Fixture Person" })],
     "per:fixture"
   );
   const tenure = tenureTransitionView({ tenure_status: "current", certification_ref: null });

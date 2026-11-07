@@ -255,13 +255,15 @@ export function tenureTransitionView(tenure: {
 }
 
 /* A person's projected-incoming status, if a reviewed snapshot supports
-   one (H18). Match is on the stable person ID; a projection is separate
-   from current tenure and never replaces or changes it. */
+   one (H18). Match is on the stable person id (projectedPersonId; C's
+   `projectedName` is the resolved display name, never an id). A
+   projection is separate from current tenure and never replaces or
+   changes it. */
 export function projectionForPerson(
   contests: readonly ContestRow[],
   personId: string
 ): { block: ProjectionBlock | null; note: string | null } {
-  const match = contests.find((c) => c.projectedName === personId);
+  const match = contests.find((c) => c.projectedPersonId === personId);
   if (!match) return { block: null, note: null };
   const row = transitionViewRow(match);
   return { block: row.projection, note: row.projectionNote };
