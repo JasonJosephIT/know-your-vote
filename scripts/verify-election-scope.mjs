@@ -23,8 +23,13 @@ import {
   getArchiveCycle,
 } from "../src/lib/election-registry.ts";
 
-/* path -> why it needs no election filter. Keep this list short and
-   justified; an entry here is a claim that the ids are already scoped. */
+/* path -> why it may skip the membership list. Keep this list short and
+   justified; an entry here is a claim that the ids are already scoped
+   UPSTREAM. The exemption is per chain, not per file (review R1): a chain
+   only qualifies when it filters by an explicit variable id list —
+   `.in("race_id", someIds)` with someIds not the registry's — which is the
+   signature of upstream-filtered ids. A URL-param `.eq("race_id", …)` or
+   another query in the same file stays under the membership rule. */
 const EXEMPT = new Map([
   [
     "src/components/features/YourRaces.tsx",
@@ -38,6 +43,8 @@ const EXEMPT = new Map([
 
 const KIND_SCOPE = /\.eq\(\s*"election"\s*,\s*SERVED_ARCHIVE_CYCLE\.electionKind\s*\)/;
 const MEMBER_SCOPE = /\.in\(\s*"race_id"\s*,\s*SERVED_ARCHIVE_CYCLE\.raceIds\s*\)/;
+const UPSTREAM_ID_SCOPE =
+  /\.in\(\s*"race_id"\s*,\s*(?!SERVED_ARCHIVE_CYCLE\.raceIds)[A-Za-z_$][\w$]*\s*\)/;
 
 const files = execFileSync(
   "grep",
@@ -73,7 +80,7 @@ for (const file of files) {
     const body = source.slice(index, end === -1 ? source.length : end);
     const label = `${file} (race read ${chain})`;
 
-    if (EXEMPT.has(file)) {
+    if (EXEMPT.has(file) && UPSTREAM_ID_SCOPE.test(body)) {
       check(`${label} — exempt: ${EXEMPT.get(file)}`, true);
     } else {
       check(
@@ -139,11 +146,16 @@ for (const file of activeFiles) {
    events, with SERVED_ARCHIVE_CYCLE only as an explicit historical
    fallback. */
 {
-  const allowed = new Set([
+  /* Whole-file allowances (review R4): the registry and the ICS label map
+     are reviewed label data. templates.ts is NOT whole-file — only its
+     label-map keys and param enum may carry literals; the send copy/URL
+     logic there is exactly where F2's bug lived and must stay covered. */
+  const wholeFile = new Set([
     "src/lib/election-registry.ts", // the registry itself
     "src/lib/notifications/ics.ts", // ELECTION_LABEL map keys
-    "src/lib/notifications/templates.ts", // label map + param enum keys
   ]);
+  const isLabelMapLine = (content) =>
+    /^\s*(general_2026|primary_2026):/.test(content) || /z\.enum\(/.test(content);
   let raw = "";
   try {
     raw = execFileSync(
@@ -160,7 +172,11 @@ for (const file of activeFiles) {
     .filter(Boolean)
     .filter((line) => {
       const file = line.split(":")[0];
-      if (allowed.has(file)) return false;
+      if (wholeFile.has(file)) return false;
+      const content = line.slice(line.indexOf(":", line.indexOf(":") + 1) + 1);
+      if (file === "src/lib/notifications/templates.ts") {
+        return !(isLabelMapLine(content) || /^\s*(\*|\/\/|\/\*)/.test(content));
+      }
       /* Comment-only mentions (history notes) do not count: the literal
          must be live code in a stripped copy of the file. */
       return stripComments(readFileSync(file, "utf8")).includes("general_2026") ||

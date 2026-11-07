@@ -131,7 +131,7 @@ export async function DeadlineBanner({
       {stops && <KeyDatesRail stops={stops} />}
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-primary">
         <a
-          href={`/api/calendar/${SERVED_ARCHIVE_CYCLE.cycleKey}.ics${scope ? `?county=${scope}` : ""}`}
+          href={`/api/calendar/${mode.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey}.ics${scope ? `?county=${scope}` : ""}`}
           className={link}
         >
           {/* The route answers with Content-Disposition: attachment, so
