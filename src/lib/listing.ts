@@ -74,6 +74,11 @@ async function fetchRaceListing(raceId: string): Promise<RaceListing | null> {
       .select("*")
       .eq("race_id", raceId)
       .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      /* Membership as well as kind (P0-01 review F1, spec rev3 §4.1):
+         raceId is a URL parameter here, not an upstream-filtered id — the
+         reviewed cycle's membership is what stops a second 'general'
+         cycle's row rendering through this route. */
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
       .maybeSingle<Race>(),
     supabase
       .from("race_publication")

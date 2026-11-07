@@ -30,11 +30,14 @@ const EXEMPT = new Map([
     "src/components/features/YourRaces.tsx",
     "raceDates() takes race_ids that resolve.ts already filtered",
   ],
+  [
+    "src/lib/races.ts",
+    "fetchRacesById takes race_ids from resolve.ts, which is membership-filtered",
+  ],
 ]);
 
 const KIND_SCOPE = /\.eq\(\s*"election"\s*,\s*SERVED_ARCHIVE_CYCLE\.electionKind\s*\)/;
 const MEMBER_SCOPE = /\.in\(\s*"race_id"\s*,\s*SERVED_ARCHIVE_CYCLE\.raceIds\s*\)/;
-const EXPLICIT_ID_SCOPE = /\.(eq|in)\(\s*"race_id"\s*,/;
 
 const files = execFileSync(
   "grep",
@@ -78,10 +81,14 @@ for (const file of files) {
         KIND_SCOPE.test(body),
         "add .eq(\"election\", SERVED_ARCHIVE_CYCLE.electionKind) — see src/lib/election-registry.ts"
       );
+      /* No explicit-id exemption: a URL-param or ad-hoc .eq("race_id", …)
+         does not prove the ids were reviewed upstream (review F1). The
+         membership list is the rule; the named EXEMPT map is the only
+         exception. */
       check(
-        `${label} scopes cycle membership (or explicit race ids)`,
-        MEMBER_SCOPE.test(body) || EXPLICIT_ID_SCOPE.test(body),
-        'add .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds), or scope by explicit reviewed race ids'
+        `${label} scopes cycle membership`,
+        MEMBER_SCOPE.test(body),
+        'add .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds) — spec rev3 §4.1'
       );
     }
     index = source.indexOf('.from("race")', index + 1);
@@ -123,6 +130,46 @@ for (const file of activeFiles) {
     `${file} has no live ACTIVE_ELECTION reference`,
     !/ACTIVE_ELECTION/.test(bare),
     "replace ACTIVE_ELECTION* with the reviewed archive-cycle registry"
+  );
+}
+
+/* Bare cycle-key literals outside the reviewed label maps are the same
+   "always-active election" mistake the ACTIVE_* ban exists for (review F2).
+   The send/signup paths must derive their cycle from the mode or the
+   events, with SERVED_ARCHIVE_CYCLE only as an explicit historical
+   fallback. */
+{
+  const allowed = new Set([
+    "src/lib/election-registry.ts", // the registry itself
+    "src/lib/notifications/ics.ts", // ELECTION_LABEL map keys
+    "src/lib/notifications/templates.ts", // label map + param enum keys
+  ]);
+  let raw = "";
+  try {
+    raw = execFileSync(
+      "grep",
+      ["-rn", "-e", "general_2026", "-e", "primary_2026", "--include=*.ts", "--include=*.tsx", "src"],
+      { encoding: "utf8" }
+    );
+  } catch (err) {
+    /* grep exits 1 when nothing matches — that is the clean state. */
+    raw = err.stdout ?? "";
+  }
+  const hits = raw
+    .split("\n")
+    .filter(Boolean)
+    .filter((line) => {
+      const file = line.split(":")[0];
+      if (allowed.has(file)) return false;
+      /* Comment-only mentions (history notes) do not count: the literal
+         must be live code in a stripped copy of the file. */
+      return stripComments(readFileSync(file, "utf8")).includes("general_2026") ||
+        stripComments(readFileSync(file, "utf8")).includes("primary_2026");
+    });
+  check(
+    "no bare cycle-key literals outside the reviewed label maps",
+    hits.length === 0,
+    hits.join("\n")
   );
 }
 
