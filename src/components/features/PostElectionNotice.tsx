@@ -34,14 +34,22 @@ export function PostElectionNotice({ mode }: { mode: ModeContext }) {
     mode.event ? getArchiveCycle(mode.event.cycleKey)?.label ?? null : null
   );
   /* One line per applicable obligation (review F4): its own countdown
-     with its own jurisdiction, or its own "not yet verified" line. */
+     with its own jurisdiction, or its own "not yet verified" line. When
+     more than one cycle is in context, each line names its cycle (review
+     R3) so two pending obligations never read as one, and the key is the
+     obligation's identity — never the line text, which can repeat. */
+  const multiCycle = new Set(mode.contexts.map((c) => c.cycleKey)).size > 1;
   const lines = mode.contexts.map((context) => {
-    const label = jurisdictionLabel(context);
-    return (
-      certificationCountdown(context.certificationDate, mode.asOfLocalDate, label) ??
-      certificationAchievedLine(context.certificationDate, label) ??
-      certificationUnknownLine(label)
-    );
+    const label = multiCycle
+      ? `${jurisdictionLabel(context)} (${getArchiveCycle(context.cycleKey)?.label ?? context.cycleKey})`
+      : jurisdictionLabel(context);
+    return {
+      key: `${context.cycleKey}:${context.countyFips ?? "state"}:${context.raceId ?? "-"}`,
+      text:
+        certificationCountdown(context.certificationDate, mode.asOfLocalDate, label) ??
+        certificationAchievedLine(context.certificationDate, label) ??
+        certificationUnknownLine(label),
+    };
   });
   return (
     <aside
@@ -54,8 +62,8 @@ export function PostElectionNotice({ mode }: { mode: ModeContext }) {
       </p>
       <p>{POST_ELECTION_NEXT}</p>
       {lines.map((line) => (
-        <p key={line} className="text-on-surface-muted">
-          {line}
+        <p key={line.key} className="text-on-surface-muted">
+          {line.text}
         </p>
       ))}
     </aside>

@@ -155,6 +155,15 @@ function check(name: string, ok: boolean, detail = "") {
       notice.includes("certificationUnknownLine(")
   );
   check(
+    "obligation lines key by identity, not by text (review R3)",
+    /key=\{line\.key\}/.test(notice) &&
+      /\$\{context\.cycleKey\}:\$\{context\.countyFips \?\? "state"\}:\$\{context\.raceId \?\? "-"\}/.test(notice)
+  );
+  check(
+    "multi-cycle lines name their cycle (review R3)",
+    notice.includes("multiCycle") && notice.includes("context.cycleKey)?.label ?? context.cycleKey")
+  );
+  check(
     "notice never renders itself outside a mode prop",
     notice.includes("mode: ModeContext") && !notice.includes("getElectionMode")
   );
