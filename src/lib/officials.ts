@@ -683,99 +683,97 @@ export const LOADER_REVALIDATE_SECONDS = 15 * 60; /* D09: at most 15 minutes */
 
 /* ------------------------------------------ public loaders (anon + cache) */
 
+/* Supabase returns errors as VALUES (data null + error set). Swallowing
+   `error` turns a DB outage into an empty result — which downstream reads
+   as "no person" (404) or "verified empty coverage". §8 requires the
+   opposite: missing/unverified person -> not_found, DB outage ->
+   unavailable. Every fetcher method goes through here, so a failed read
+   THROWS and withFetcher maps it to `unavailable`; a genuinely empty
+   result (no error, zero rows) stays an empty array. */
+export function rowsOrThrow<T>(res: { data: T[] | null; error: { message?: string } | null }): T[] {
+  if (res.error) {
+    throw new Error(`officials read failure: ${res.error.message ?? "unknown error"}`);
+  }
+  return res.data ?? [];
+}
+
+/* Minimal supabase-client shape the fetcher needs (tests inject a mock
+   that returns error-as-value the way the real client does). */
+type QueryResult = { data: unknown[] | null; error: { message?: string } | null };
+
+export interface SupabaseLike {
+  from(table: string): {
+    select(cols: string): {
+      eq(col: string, val: string): PromiseLike<QueryResult>;
+      in(col: string, vals: string[]): PromiseLike<QueryResult>;
+    } & PromiseLike<QueryResult>;
+  };
+}
+
+export function fetcherWithClient(getClient: () => Promise<SupabaseLike>): OfficialsFetcher {
+  return {
+    async getPerson(personId) {
+      return rowsOrThrow(await (await getClient()).from("official_person").select("*").eq("person_id", personId)) as OfficialPerson[];
+    },
+    async personTenures(personId) {
+      return rowsOrThrow(await (await getClient()).from("official_office_holder").select("*").eq("person_id", personId)) as OfficialOfficeHolder[];
+    },
+    async countyTenures(countyFips) {
+      return rowsOrThrow(await (await getClient()).from("official_office_holder").select("*").eq("county_fips", countyFips)) as OfficialOfficeHolder[];
+    },
+    async allTenures() {
+      return rowsOrThrow(await (await getClient()).from("official_office_holder").select("*")) as OfficialOfficeHolder[];
+    },
+    async getOffices(ids) {
+      return rowsOrThrow(await (await getClient()).from("official_office").select("*").in("office_id", ids)) as OfficialOffice[];
+    },
+    async getCoverage(officeIds) {
+      return rowsOrThrow(await (await getClient()).from("official_office_county").select("*").in("office_id", officeIds)) as OfficialOfficeCounty[];
+    },
+    async personActions(holderIds) {
+      return rowsOrThrow(await (await getClient()).from("official_action").select("*").in("holder_id", holderIds)) as OfficialAction[];
+    },
+    async checkpoints() {
+      return rowsOrThrow(await (await getClient()).from("official_body_checkpoint").select("*")) as OfficialBodyCheckpoint[];
+    },
+    async portraitsFor(personIds) {
+      return rowsOrThrow(await (await getClient()).from("official_portrait").select("*").in("person_id", personIds)) as OfficialPortrait[];
+    },
+    async personNews(personId) {
+      return rowsOrThrow(await (await getClient()).from("official_person_news").select("*").eq("person_id", personId)) as OfficialPersonNews[];
+    },
+    async getNews(ids) {
+      return rowsOrThrow(await (await getClient()).from("news_item").select("*").in("id", ids)) as NewsItem[];
+    },
+    async transitionsForCycle(cycle) {
+      return rowsOrThrow(await (await getClient()).from("official_transition_assertion").select("*").eq("cycle_key", cycle)) as OfficialTransitionAssertion[];
+    },
+    async transitionsForPerson(personId) {
+      return rowsOrThrow(await (await getClient()).from("official_transition_assertion").select("*").eq("person_id", personId)) as OfficialTransitionAssertion[];
+    },
+    async getSources(ids) {
+      return rowsOrThrow(
+        await (await getClient()).from("source").select("source_id, url, publisher").in("source_id", ids)
+      ) as SourceRow[];
+    },
+    async personCandidacies(personId) {
+      return rowsOrThrow(await (await getClient()).from("official_person_candidate").select("*").eq("person_id", personId)) as OfficialPersonCandidate[];
+    },
+    async personForCandidate(candidateId) {
+      return rowsOrThrow(await (await getClient()).from("official_person_candidate").select("*").eq("candidate_id", candidateId)) as OfficialPersonCandidate[];
+    },
+    async getCandidates(ids) {
+      return rowsOrThrow(
+        await (await getClient()).from("candidate").select("candidate_id, legal_name, race_id, election").in("candidate_id", ids)
+      ) as CandidateRow[];
+    },
+  };
+}
+
 function anonFetcher(): OfficialsFetcher {
   /* Parameterized filters only (§8): callers validated state/FIPS/person
      IDs above; nothing is interpolated into .or() or raw SQL. */
-  const client = () => createAnonServerClient();
-  return {
-    async getPerson(personId) {
-      const db = await client();
-      const { data } = await db.from("official_person").select("*").eq("person_id", personId);
-      return (data ?? []) as OfficialPerson[];
-    },
-    async personTenures(personId) {
-      const db = await client();
-      const { data } = await db.from("official_office_holder").select("*").eq("person_id", personId);
-      return (data ?? []) as OfficialOfficeHolder[];
-    },
-    async countyTenures(countyFips) {
-      const db = await client();
-      const { data } = await db.from("official_office_holder").select("*").eq("county_fips", countyFips);
-      return (data ?? []) as OfficialOfficeHolder[];
-    },
-    async allTenures() {
-      const db = await client();
-      const { data } = await db.from("official_office_holder").select("*");
-      return (data ?? []) as OfficialOfficeHolder[];
-    },
-    async getOffices(ids) {
-      const db = await client();
-      const { data } = await db.from("official_office").select("*").in("office_id", ids);
-      return (data ?? []) as OfficialOffice[];
-    },
-    async getCoverage(officeIds) {
-      const db = await client();
-      const { data } = await db.from("official_office_county").select("*").in("office_id", officeIds);
-      return (data ?? []) as OfficialOfficeCounty[];
-    },
-    async personActions(holderIds) {
-      const db = await client();
-      const { data } = await db.from("official_action").select("*").in("holder_id", holderIds);
-      return (data ?? []) as OfficialAction[];
-    },
-    async checkpoints() {
-      const db = await client();
-      const { data } = await db.from("official_body_checkpoint").select("*");
-      return (data ?? []) as OfficialBodyCheckpoint[];
-    },
-    async portraitsFor(personIds) {
-      const db = await client();
-      const { data } = await db.from("official_portrait").select("*").in("person_id", personIds);
-      return (data ?? []) as OfficialPortrait[];
-    },
-    async personNews(personId) {
-      const db = await client();
-      const { data } = await db.from("official_person_news").select("*").eq("person_id", personId);
-      return (data ?? []) as OfficialPersonNews[];
-    },
-    async getNews(ids) {
-      const db = await client();
-      const { data } = await db.from("news_item").select("*").in("id", ids);
-      return (data ?? []) as NewsItem[];
-    },
-    async transitionsForCycle(cycle) {
-      const db = await client();
-      const { data } = await db.from("official_transition_assertion").select("*").eq("cycle_key", cycle);
-      return (data ?? []) as OfficialTransitionAssertion[];
-    },
-    async transitionsForPerson(personId) {
-      const db = await client();
-      const { data } = await db.from("official_transition_assertion").select("*").eq("person_id", personId);
-      return (data ?? []) as OfficialTransitionAssertion[];
-    },
-    async getSources(ids) {
-      const db = await client();
-      const { data } = await db.from("source").select("source_id, url, publisher").in("source_id", ids);
-      return (data ?? []) as SourceRow[];
-    },
-    async personCandidacies(personId) {
-      const db = await client();
-      const { data } = await db.from("official_person_candidate").select("*").eq("person_id", personId);
-      return (data ?? []) as OfficialPersonCandidate[];
-    },
-    async personForCandidate(candidateId) {
-      const db = await client();
-      const { data } = await db.from("official_person_candidate").select("*").eq("candidate_id", candidateId);
-      return (data ?? []) as OfficialPersonCandidate[];
-    },
-    async getCandidates(ids) {
-      const db = await client();
-      const { data } = await db.from("candidate")
-        .select("candidate_id, legal_name, race_id, election")
-        .in("candidate_id", ids);
-      return (data ?? []) as CandidateRow[];
-    },
-  };
+  return fetcherWithClient(async () => (await createAnonServerClient()) as unknown as SupabaseLike);
 }
 
 /* P1-12 reader seams (names as consumed by worker8's transition-view

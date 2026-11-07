@@ -21,6 +21,9 @@
    Exit 0 only when every check passes. */
 
 import {
+  rowsOrThrow,
+  fetcherWithClient,
+  type SupabaseLike,
   assembleLocationRoster,
   assembleProfile,
   assembleDirectory,
@@ -28,6 +31,9 @@ import {
   assembleCertifiedResults,
   getOfficial,
   getOfficialsForLocation,
+  getOfficialsDirectory,
+  getOfficialNews,
+  getCertifiedResults,
   personCandidates,
   candidatePerson,
   officialsCacheKey,
@@ -740,6 +746,91 @@ await check("personCandidates/candidatePerson read only reviewed bridge rows", a
     getPerson: async (id) => [person(id, "Ann Verified")],
   }));
   eq("ambiguous link resolves nothing", conflicted.person, null);
+});
+
+/* ---- failure vs empty: Supabase errors are values and must never
+   masquerade as empty results (§8: outage -> unavailable, absent -> 404) ---- */
+
+const mockClient = (result: { data: unknown[] | null; error: { message?: string } | null }): SupabaseLike =>
+  ({
+    from: () => ({
+      select: () => {
+        const builder: Record<string, unknown> = {
+          eq: async () => result,
+          in: async () => result,
+        };
+        (builder as PromiseLike<{ data: unknown[] | null; error: { message?: string } | null }>).then = (
+          onf: ((v: typeof result) => unknown) | null,
+          onr: ((e: unknown) => unknown) | null
+        ) => Promise.resolve(result).then(onf as never, onr as never) as never;
+        return builder;
+      },
+    }),
+  }) as unknown as SupabaseLike;
+
+await check("rowsOrThrow: error-as-value throws; a true empty result stays empty", () => {
+  eq("empty success", rowsOrThrow({ data: [], error: null }), []);
+  eq("null data without error is empty", rowsOrThrow({ data: null, error: null }), []);
+  let threw = false;
+  try {
+    rowsOrThrow({ data: null, error: { message: "connection refused" } });
+  } catch (e) {
+    threw = /officials read failure/.test((e as Error).message);
+  }
+  if (!threw) throw new Error("error-as-value did not throw");
+});
+
+await check("profile valid-id outage is unavailable, not a 404 (observed defect)", async () => {
+  const dead = fetcherWithClient(async () => mockClient({ data: null, error: { message: "connection refused" } }));
+  const out = await getOfficial("per:steve-gallon-iii", asOf, dead);
+  eq("state", out.state, "unavailable");
+  if (out.state === "not_found") throw new Error("outage must not become not_found");
+});
+
+await check("true absent person is still not_found; empty success is honest empty coverage", async () => {
+  const empty = fetcherWithClient(async () => mockClient({ data: [], error: null }));
+  const absent = await getOfficial("per:ghost", asOf, empty);
+  eq("absent person", absent.state, "not_found");
+  const roster = await getOfficialsForLocation(
+    { state: "FL", countyFips: "12086", district: null, precision: "county_wide" },
+    asOf,
+    empty
+  );
+  eq("verified empty roster is ok-with-empty", roster.state, "ok");
+  eq("empty officials list", roster.officials.length, 0);
+});
+
+await check("location/directory/news/results outage is unavailable, never verified-empty", async () => {
+  const dead = fetcherWithClient(async () => mockClient({ data: null, error: { message: "connection refused" } }));
+  const roster = await getOfficialsForLocation(
+    { state: "FL", countyFips: "12086", district: null, precision: "county_wide" },
+    asOf,
+    dead
+  );
+  eq("location outage", roster.state, "unavailable");
+  const dir = await getOfficialsDirectory({ state: "FL", countyFips: "12086", positionType: null }, null, dead);
+  eq("directory outage", dir.state, "unavailable");
+  const news = await getOfficialNews(
+    "per:a",
+    { state: "FL", countyFips: "12086", district: null, precision: "county_wide" },
+    asOf,
+    null,
+    dead
+  );
+  eq("news outage", news.state, "unavailable");
+  eq("news outage never claims an exact count", news.exactCount, null);
+  const results = await getCertifiedResults("general_2026", dead);
+  eq("results outage", results.state, "unavailable");
+});
+
+await check("reviewed-bridge failures are unavailable, not empty links", async () => {
+  const dead = fetcherWithClient(async () => mockClient({ data: null, error: { message: "connection refused" } }));
+  const mine = await personCandidates("per:a", dead);
+  eq("personCandidates outage", mine.state, "unavailable");
+  eq("no phantom candidacies", mine.candidacies.length, 0);
+  const back = await candidatePerson("c-2024", dead);
+  eq("candidatePerson outage", back.state, "unavailable");
+  eq("no phantom link", back.person, null);
 });
 
 if (failures > 0) {
