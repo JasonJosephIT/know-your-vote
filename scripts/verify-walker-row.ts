@@ -301,22 +301,24 @@ check(
   const before = page.slice(0, at);
   check(
     "home: it stands on the wave, right-aligned, its soles on the band's centre line",
-    /<div className=\{showAll \? "relative mt-\[24px\] lg:mt-0" : undefined\}>\s*<SectionDivider variant="wave" \/>\s*\{showAll && \(\s*$/.test(
+    /<div className="relative mt-\[24px\] lg:mt-0">\s*<SectionDivider variant="wave" \/>\s*$/.test(
       before
     ) &&
       /className="absolute bottom-\[6px\] right-0 lg:hidden"/.test(
         uses.find((u) => u.file === HOME)?.props ?? ""
       )
   );
+  /* P1-14: home is the hub shell — the candidate lists moved to the
+     ballot landing — so the row can never share a screen with one. The
+     coverage card and the news still come first (A8). */
   check(
-    "home: after the ballot, the news and the coverage card, so never on a screen with a candidate list",
-    at > page.indexOf("<SharedBallot") &&
-      at > page.indexOf("<ScopedRaces scope={scope} />") &&
-      at > page.indexOf("<HomeNews") &&
+    "home: after the news and the coverage card, on a page with no candidate list",
+    at > page.indexOf("<HomeNews") &&
       at > page.indexOf("<CoverageSummary") &&
-      page.indexOf("<SharedBallot") > 0 &&
       page.indexOf("<HomeNews") > 0 &&
-      page.indexOf("<CoverageSummary") > 0
+      page.indexOf("<CoverageSummary") > 0 &&
+      !page.includes("<SharedBallot") &&
+      !page.includes("<ScopedRaces")
   );
 }
 

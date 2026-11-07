@@ -1038,6 +1038,10 @@ const analytics = stripComments(
 const landing = stripComments(
   readFileSync(join(SRC, "app", "(public)", "page.tsx"), "utf8")
 );
+/* P1-14: the ballot body moved to the preserved landing component. */
+const ballotLanding = stripComments(
+  readFileSync(join(SRC, "components", "features", "BallotLanding.tsx"), "utf8")
+);
 const privacyFlat = privacyText.replace(/\s+/g, " ");
 const howFlat = howText.replace(/\s+/g, " ");
 
@@ -1118,8 +1122,8 @@ assert(
   !/nothing is saved on your device/i.test(landing)
 );
 assert(
-  "the landing page says what is kept instead",
-  /keep only the district|remember the district/i.test(landing)
+  "the preserved ballot landing says what is kept instead",
+  /keep only the district|remember the district/i.test(ballotLanding)
 );
 
 /* 5. ballot_viewed exists and comes first: the funnel's entry event is the
@@ -1166,8 +1170,8 @@ assert(
   );
 }
 assert(
-  "landing page fires ballot_viewed only when a ballot rendered",
-  /ballotRendered && <TrackView event="ballot_viewed" \/>/.test(landing)
+  "the preserved landing fires ballot_viewed only when a ballot rendered",
+  /ballotRendered && <TrackView event="ballot_viewed" \/>/.test(ballotLanding)
 );
 
 /* 6. The district cookie is the one thing that outlives a visit, and its value

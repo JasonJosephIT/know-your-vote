@@ -279,10 +279,10 @@ check(
 
 /* The home page keeps the full note: it is the same for every visitor, as
    its saved-district caption says the rest of the page is. */
-const home = flat(source("src/app/(public)/page.tsx"));
+const home = flat(source("src/components/features/BallotLanding.tsx"));
 const shared = flat(source("src/components/features/SharedBallot.tsx"));
 check(
-  "home page renders SharedBallot with no county, and SharedBallot passes none on",
+  "the preserved ballot landing renders SharedBallot with no county, and SharedBallot passes none on",
   /<SharedBallot (?:seam )?\/>/.test(home) && /<BallotQuestions \/>/.test(shared)
 );
 

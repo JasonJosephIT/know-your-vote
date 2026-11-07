@@ -245,15 +245,17 @@ check(
 
 {
   const page = source("src/app/(public)/page.tsx");
+  /* P1-14: the jump list moved to the preserved ballot landing; home is
+     now masthead + the county hub (F's CountyHub) + the news column. */
   check(
-    "home renders the masthead, the jump list and the news column with the saved county",
+    "home renders the masthead, the county hub and the news column",
     /<HomeMasthead \/>/.test(page) &&
-      /<BallotAtAGlance(?: sections=\{homeSections\(scope\)\})? \/>/.test(page) &&
-      /<HomeNews countyFips=\{saved\?\.countyFips\} \/>/.test(page)
+      /<CountyHub state=\{state\} countyFips=\{countyFips\} official=\{official\} \/>/.test(page) &&
+      /<HomeNews countyFips=\{countyFips \?\? undefined\} \/>/.test(page)
   );
   check(
-    "the ballot comes before the news in the DOM, so phones and screen readers get it first",
-    page.indexOf("<SharedBallot seam />") < page.indexOf("<HomeNews")
+    "the hub comes before the news in the DOM, so phones and screen readers get it first",
+    page.indexOf("<CountyHub") < page.indexOf("<HomeNews")
   );
 }
 
@@ -395,7 +397,7 @@ check(
   );
   check(
     "the key dates and the sample-ballot block (with the Mark your ballot card) are one group, 12 px apart",
-    /<div className="flex flex-col gap-3[^"]*">\s*<DeadlineBanner[\s\S]*?<VotingResources countyFips=\{saved\?\.countyFips\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<MarkBallotCard \/>\s*<\/div>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*(?:<ArchiveLabel mode=\{electionMode\} \/>\s*)?<BallotAtAGlance(?: sections=\{homeSections\(scope\)\})? \/>/.test(
+    /<div className="flex flex-col gap-3[^"]*">\s*<DeadlineBanner[\s\S]*?<VotingResources countyFips=\{countyFips \?\? undefined\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<MarkBallotCard \/>\s*<\/div>/.test(
       page
     )
   );

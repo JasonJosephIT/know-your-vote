@@ -89,10 +89,16 @@ const pageSource = readFileSync(ENTRY, "utf8");
 /* 1. The landing page itself must stay a server component. */
 assert("landing page is a server component", !isClient(ENTRY));
 
-/* 2. The ballot must be on the landing page at all. */
+/* 2. The ballot must be on the landing page at all. P1-14 moved the
+   ballot body to the preserved ballot landing (/ballot); home reaches it
+   through BallotLanding (and its legacy ?show= path renders the same). */
+const landingSource = readFileSync(
+  `${ROOT}/src/components/features/BallotLanding.tsx`,
+  "utf8"
+);
 assert(
-  "landing page renders SharedBallot",
-  /<SharedBallot(?:\s+seam)?\s*\/>/.test(pageSource)
+  "the ballot landing renders SharedBallot",
+  /<SharedBallot(?:\s+seam)?\s*\/>/.test(landingSource)
 );
 
 /* 3. Nothing the ballot reaches may be a client component. */
@@ -349,7 +355,7 @@ assert(
 );
 assert(
   "the ballot renders before any district is known",
-  pageSource.indexOf("<SharedBallot") < pageSource.indexOf("saved ?"),
+  landingSource.indexOf("<SharedBallot") < landingSource.indexOf("saved ?"),
   "SharedBallot must come above the district-dependent section"
 );
 

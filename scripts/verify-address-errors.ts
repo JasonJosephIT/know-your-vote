@@ -257,13 +257,24 @@ check(
     help.slice(0, 300)
   );
 }
-const home = code("src/app/(public)/page.tsx");
-const homeEntry = home.match(/<LocationEntry[\s\S]*?\/>/)?.[0] ?? "";
+const landing = code("src/components/features/BallotLanding.tsx");
+const landingEntry = landing.match(/<LocationEntry[\s\S]*?\/>/)?.[0] ?? "";
 check(
-  "home keeps the picker behind its toggle and turns the privacy line off",
-  /\bpickerCollapsed\b/.test(homeEntry) && /privacyNote=\{false\}/.test(homeEntry),
-  homeEntry
+  "the ballot landing's House-step entry keeps the picker behind its toggle and turns the privacy line off",
+  /\bpickerCollapsed\b/.test(landingEntry) && /privacyNote=\{false\}/.test(landingEntry),
+  landingEntry
 );
+{
+  /* The root prompt (P1-14) is the entry point itself: open picker, and
+     its paragraph carries the storage claim instead of a privacy line. */
+  const home = code("src/app/(public)/page.tsx");
+  const homeEntry = home.match(/<LocationEntry[\s\S]*?\/>/)?.[0] ?? "";
+  check(
+    "the root prompt shows the picker open (it is the prompt)",
+    homeEntry.includes('to="home"') && /pickerCollapsed=\{false\}/.test(homeEntry),
+    homeEntry
+  );
+}
 {
   /* YourRaces is frozen from 2026-10-18: it gets the open picker and the
      privacy line from the defaults, with no edit. */

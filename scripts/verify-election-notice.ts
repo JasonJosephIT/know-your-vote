@@ -170,13 +170,16 @@ function check(name: string, ok: boolean, detail = "") {
 
   const home = read("src/app/(public)/page.tsx");
   check(
-    "home renders the notice at the top, ballot content below",
-    home.indexOf("<PostElectionNotice") < home.indexOf("<BallotAtAGlance")
+    "home no longer renders the interim notice: the P1-14 hub shell replaces it",
+    !home.includes("<PostElectionNotice")
   );
-  /* One label per rendered ballot section, both branches (review F8). */
+  /* Historical-election labelling moved with the preserved ballot
+     landing (P1-14): one label per rendered ballot section, both
+     branches (review F8), on /ballot — not deleted with the move. */
+  const landing = read("src/components/features/BallotLanding.tsx");
   check(
-    "home labels every rendered ballot section (both branches)",
-    (home.match(/<ArchiveLabel mode=\{electionMode\} \/>/g) ?? []).length >= 3
+    "the ballot landing labels every rendered ballot section (both branches)",
+    (landing.match(/<ArchiveLabel mode=\{electionMode\} \/>/g) ?? []).length >= 3
   );
   check(
     "pre-election home path is unchanged: notice and labels are mode-gated only",

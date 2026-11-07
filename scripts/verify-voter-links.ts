@@ -425,18 +425,19 @@ console.log("\n8. The wiring");
 
 {
   const page = stripComments(read("src/app/(public)/page.tsx"));
-  const at = page.indexOf("<VotingResources countyFips={saved?.countyFips} />");
+  const landing = stripComments(read("src/components/features/BallotLanding.tsx"));
+  const at = page.indexOf("<VotingResources countyFips={countyFips ?? undefined} />");
   check(
     "the home page renders the block once, with the saved county, after the key dates and before the ballot",
     at > 0 &&
       page.indexOf("<VotingResources", at + 1) === -1 &&
       page.indexOf("<DeadlineBanner") < at &&
-      at < page.indexOf("<SharedBallot seam />")
+      at < page.indexOf("{legacyScope ?")
   );
-  check("the House step is a jump target", /<section id="house-race"/.test(page));
+  check("the House step is a jump target", /<section id="house-race"/.test(landing));
   check(
     "the House step's field doesn't repeat the coverage note its paragraph gives",
-    /coverageNote=\{false\}/.test(page) && /\{coveredCountyNames\(\)\} counties so far/.test(page)
+    /coverageNote=\{false\}/.test(landing) && /\{coveredCountyNames\(\)\} counties so far/.test(landing)
   );
   const glance = stripComments(read("src/components/features/BallotAtAGlance.tsx"));
   check(

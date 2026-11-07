@@ -166,14 +166,16 @@ const NO_SCRIPT_CSS = "#location-form,#district-picker-route{display:none}";
    county either way, never a ZIP or an address. The officials route also
    carries `via`, so its coverage label can tell an address resolution from
    a picker choice (§5.1 precision). */
-type Destination = "races" | "ballot" | "officials";
+type Destination = "races" | "ballot" | "officials" | "home";
 const BALLOT_STATEWIDE_HREF = "/ballot?scope=statewide";
 const countyHref = (to: Destination, fips: string) =>
   to === "ballot"
     ? `/ballot?county=${fips}`
     : to === "officials"
       ? `/officials?county=${fips}`
-      : `/candidates?view=races&county=${fips}`;
+      : to === "home"
+        ? `/?county=${fips}`
+        : `/candidates?view=races&county=${fips}`;
 
 /* The field shows only while addressEnabled (addressEntryEnabled()): with
    address lookup switched off (ADDRESS_LOOKUP_OFF) there is no field, and
@@ -387,7 +389,9 @@ export function LocationEntry({
         ? `/ballot?district=${choice.district}&county=${choice.countyFips}`
         : to === "officials"
           ? `/officials?district=${choice.district}&county=${choice.countyFips}&via=${via}`
-          : `/candidates?${q}`
+          : to === "home"
+            ? `/?district=${choice.district}&county=${choice.countyFips}`
+            : `/candidates?${q}`
     );
   }
 

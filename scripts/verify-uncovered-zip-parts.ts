@@ -137,8 +137,8 @@ check(
 const home = code("src/app/(public)/page.tsx");
 check(
   "the home page drops a cookie whose pair coverage no longer holds",
-  /const saved =\s*cookieDistrict &&\s*\(districts\.length === 0 \|\|\s*districts\.some\(/.test(home) &&
-    !/const saved = parseDistrictCookie/.test(home)
+  /const savedDistrict =\s*cookieDistrict &&\s*\(districts\.length === 0 \|\|\s*districts\.some\(/.test(home) &&
+    !/const savedDistrict = parseDistrictCookie/.test(home)
 );
 
 const chip = code("src/components/features/DistrictChip.tsx");

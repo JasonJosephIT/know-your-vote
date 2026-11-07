@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { MarkBallot } from "@/components/features/MarkBallot";
+import { BallotLanding } from "@/components/features/BallotLanding";
 import { DISTRICT_COOKIE, parseDistrictCookie } from "@/lib/district-cookie";
+import { getElectionMode } from "@/lib/election-mode";
 
 export const metadata = {
   title: "Mark your ballot — Know Your Vote",
@@ -12,7 +14,12 @@ export const metadata = {
    as well as the races. It reads the location the way /candidates does: a
    location in the URL wins and never writes the cookie; with none, the
    saved district. No ZIP: nothing links here with one. With neither,
-   MarkBallot shows the statewide ballot and the address field. */
+   MarkBallot shows the statewide ballot and the address field.
+
+   P1-14: the preserved ballot landing (races at a glance, shared ballot,
+   scoped views, House step) moved here from the root when it became the
+   county hub — this page is the election landing Elections links to (H14:
+   content preserved, never deleted). */
 export default async function BallotPage({
   searchParams,
 }: {
@@ -21,6 +28,7 @@ export default async function BallotPage({
     county?: string;
     scope?: string;
     change?: string;
+    show?: string | string[];
   }>;
 }) {
   const sp = await searchParams;
@@ -29,6 +37,10 @@ export default async function BallotPage({
   const saved = hasUrlLocation || sp.change
     ? null
     : parseDistrictCookie((await cookies()).get(DISTRICT_COOKIE)?.value);
+  const electionMode = await getElectionMode(new Date(), {
+    state: "FL",
+    countyFips: sp.county ?? saved?.countyFips ?? null,
+  });
 
   return (
     <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-5 px-5 py-8">
@@ -46,6 +58,7 @@ export default async function BallotPage({
         county={sp.county ?? saved?.countyFips}
         scope={sp.scope === "statewide" ? "statewide" : undefined}
       />
+      <BallotLanding show={sp.show} electionMode={electionMode} />
     </main>
   );
 }
