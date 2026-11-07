@@ -160,15 +160,20 @@ function useHydrated(): boolean {
    links stand in. */
 const NO_SCRIPT_CSS = "#location-form,#district-picker-route{display:none}";
 
-/* Where a placed voter goes: Your races by default, or back to Mark your
-   ballot when the field sits on /ballot (to="ballot", founder 2026-10-14).
-   The same district and county either way, never a ZIP or an address. */
-type Destination = "races" | "ballot";
+/* Where a placed voter goes: Your races by default, back to Mark your
+   ballot when the field sits on /ballot (to="ballot", founder 2026-10-14),
+   or to the officials roster (to="officials", P1-10). The same district and
+   county either way, never a ZIP or an address. The officials route also
+   carries `via`, so its coverage label can tell an address resolution from
+   a picker choice (§5.1 precision). */
+type Destination = "races" | "ballot" | "officials";
 const BALLOT_STATEWIDE_HREF = "/ballot?scope=statewide";
 const countyHref = (to: Destination, fips: string) =>
   to === "ballot"
     ? `/ballot?county=${fips}`
-    : `/candidates?view=races&county=${fips}`;
+    : to === "officials"
+      ? `/officials?county=${fips}`
+      : `/candidates?view=races&county=${fips}`;
 
 /* The field shows only while addressEnabled (addressEntryEnabled()): with
    address lookup switched off (ADDRESS_LOOKUP_OFF) there is no field, and
@@ -380,7 +385,9 @@ export function LocationEntry({
     router.push(
       to === "ballot"
         ? `/ballot?district=${choice.district}&county=${choice.countyFips}`
-        : `/candidates?${q}`
+        : to === "officials"
+          ? `/officials?district=${choice.district}&county=${choice.countyFips}&via=${via}`
+          : `/candidates?${q}`
     );
   }
 

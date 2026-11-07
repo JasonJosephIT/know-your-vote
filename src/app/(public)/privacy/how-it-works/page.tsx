@@ -68,12 +68,16 @@ export default function PrivacyHowItWorksPage() {
         <h2 className="text-h2">What stays on your device</h2>
         <p className="text-body">
           This is the whole list of what the site saves in your browser. The
-          district is a cookie; the rest are in local storage.
+          district and the county are cookies; the rest are in local storage.
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body">
           <li>
             <code>kyv.district</code>: the district you chose (see the next
             section).
+          </li>
+          <li>
+            <code>kyv.county</code>: the county you chose, when you picked a
+            county without a district (see the next section).
           </li>
           <li>
             <code>kyv.saved</code>: the candidates you &ldquo;keep in
@@ -102,10 +106,10 @@ export default function PrivacyHowItWorksPage() {
         <p className="text-body">
           None of them holds your name, your address or your ZIP, and clearing
           your browser data removes them all. Two are used by our server: your
-          browser sends the district cookie with each request to this site,
-          which is how a page shows your races, and opening your keep-in-mind
-          list asks our server for those candidates by their IDs, so it can show
-          their names.
+          browser sends the district and county cookies with each request to
+          this site, which is how a page shows your races and your officials,
+          and opening your keep-in-mind list asks our server for those
+          candidates by their IDs, so it can show their names.
         </p>
         {adsOn && (
           <p className="text-body">
@@ -128,6 +132,14 @@ export default function PrivacyHowItWorksPage() {
           sits in. Not your address. Not your ZIP. Not a coordinate. It is
           written only when you ask for it, the chip at the top of every page
           shows it, and &ldquo;Forget my district&rdquo; deletes it on the spot.
+        </p>
+        <p className="text-body">
+          Picking only a county writes a second cookie,
+          <code> kyv.county</code>, holding exactly this:{' '}
+          <code>FL|12095</code> &mdash; a state and a county FIPS. The same
+          rules: public areas only, written only when you ask, and the same
+          &ldquo;Forget&rdquo; control deletes it together with the district
+          one.
         </p>
         <p className="text-body">
           A congressional district is a public area of about three-quarters of a
