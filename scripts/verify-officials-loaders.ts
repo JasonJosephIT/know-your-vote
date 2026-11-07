@@ -28,11 +28,14 @@ import {
   assembleCertifiedResults,
   getOfficial,
   getOfficialsForLocation,
+  personCandidates,
+  candidatePerson,
   officialsCacheKey,
   validCountyFips,
   validPersonId,
   type OfficialsFetcher,
   type OfficialsScope,
+  type SourceRow,
 } from "../src/lib/officials.ts";
 import type { NewsItem } from "../src/types/app.ts";
 import type {
@@ -284,6 +287,8 @@ await check("an incomplete body hides votes even at full catalog counts", () => 
       actions: [action("act:1", "ten:a"), action("act:2", "ten:a", { event_key: "ev-2" })],
       checkpoints: [checkpoint("us-house", { parsed_count: 1, expected_count: 2, coverage_state: "incomplete" })],
       portraits: [],
+      sources: [],
+      transitions: [],
     },
     "per:a",
     asOf
@@ -302,6 +307,8 @@ await check("a complete body keeps the person's votes and window", () => {
       actions: [action("act:1", "ten:a")],
       checkpoints: [checkpoint("us-house")],
       portraits: [],
+      sources: [],
+      transitions: [],
     },
     "per:a",
     asOf
@@ -319,6 +326,8 @@ await check("no checkpoint is unknown — never a fake empty success", () => {
       actions: [action("act:1", "ten:a")],
       checkpoints: [],
       portraits: [],
+      sources: [],
+      transitions: [],
     },
     "per:a",
     asOf
@@ -348,13 +357,15 @@ await check("portrait provenance passes through; none renders initials", () => {
       actions: [],
       checkpoints: [],
       portraits: [por],
+      sources: [],
+      transitions: [],
     },
     "per:a",
     asOf
   );
   eq("portrait", out.portrait?.portrait_id, "por:1");
   const none = assembleProfile(
-    { persons: [person("per:a", "Ann")], holders: [], offices: [], actions: [], checkpoints: [], portraits: [] },
+    { persons: [person("per:a", "Ann")], holders: [], offices: [], actions: [], checkpoints: [], portraits: [], sources: [], transitions: [] },
     "per:a",
     asOf
   );
@@ -526,26 +537,62 @@ await check("decided-without-numbers contests show names only, never figures (H1
   const out = assembleCertifiedResults(
     [
       transition("t-unop", {
-        phase: "certified_winner_elect",
-        projection_status: "none",
+        phase: "unofficial",
+        projection_status: "projected",
         outcome_kind: "unopposed",
-        actual_certification_ref: "F.S. 101.151(7)",
-        actual_certification_source_id: "src:1",
+        projection_basis: "Unopposed — F.S. 101.151(7) deeming rule; instrument NOT attached",
       }),
       transition("t-primary", {
-        phase: "certified_winner_elect",
-        projection_status: "none",
+        phase: "unofficial",
+        projection_status: "projected",
         outcome_kind: "elected_in_primary",
-        actual_certification_ref: "primary canvass",
-        actual_certification_source_id: "src:1",
+        projection_basis: "Decided in the Aug 18, 2026 primary; SOE primary canvass instrument NOT attached",
       }),
     ],
     "general_2026"
   );
   for (const c of out.contests) {
     eq(`${c.contest_id} figures`, c.figures, "no_figures");
-    eq(`${c.contest_id} is winner-elect`, c.phase, "certified_winner_elect");
+    eq(`${c.contest_id} stays unofficial without an instrument (A1)`, c.phase, "unofficial");
   }
+});
+
+await check("A2: projectedName resolves the display name; identity fields stay explicit", () => {
+  const persons = [person("per:a", "Ann Projected")];
+  const out = assembleCertifiedResults(
+    [transition("t1", { projection_status: "projected", projection_basis: "F.S. 101.151(7)" })],
+    "general_2026",
+    persons
+  );
+  const c = out.contests[0];
+  eq("display name resolved", c.projectedName, "Ann Projected");
+  eq("stable id explicit", c.projectedPersonId, "per:a");
+  eq("contest personId for consumers", c.personId, "per:a");
+});
+
+await check("A1 public-seam gate: pending certification demotes to unofficial; no figures open", () => {
+  const out = assembleCertifiedResults(
+    [
+      transition("t-pending", {
+        phase: "certified_winner_elect",
+        projection_status: "none",
+        outcome_kind: "counted_contest",
+        actual_certification_ref: "certificate pending attachment",
+        actual_certification_source_id: "src:1",
+      }),
+    ],
+    "general_2026",
+    [person("per:a", "Ann")]
+  );
+  const c = out.contests[0];
+  eq("demoted to unofficial", c.phase, "unofficial");
+  eq("figures stay pending", c.figures, "pending");
+  const missing = assembleCertifiedResults(
+    [transition("t-missing", { phase: "certified_winner_elect", projection_status: "none" })],
+    "general_2026",
+    [person("per:a", "Ann")]
+  );
+  eq("missing cert demoted too", missing.contests[0].phase, "unofficial");
 });
 
 await check("retracted assertions never read; no winner label before certification", () => {
@@ -571,6 +618,11 @@ const stub = (over: Partial<OfficialsFetcher> = {}): OfficialsFetcher => ({
   personNews: async () => [],
   getNews: async () => [],
   transitionsForCycle: async () => [],
+  transitionsForPerson: async () => [],
+  getSources: async () => [],
+  personCandidacies: async () => [],
+  personForCandidate: async () => [],
+  getCandidates: async () => [],
   ...over,
 });
 
@@ -598,6 +650,96 @@ await check("getOfficialsForLocation: rejects malformed scope instead of queryin
   eq("injection-shaped id rejected", validPersonId("per:x';--"), false);
   eq("fips format", validCountyFips("12086"), true);
   eq("bad fips", validCountyFips("abc"), false);
+});
+
+await check("profile exposes transition assertions (school-board winners reachable)", () => {
+  const out = assembleProfile(
+    {
+      persons: [person("per:roberto-j-alonso", "Roberto J. Alonso")],
+      holders: [],
+      offices: [],
+      actions: [],
+      checkpoints: [],
+      portraits: [],
+      sources: [],
+      transitions: [
+        {
+          ...transition("t-sb4", {
+            person_id: "per:roberto-j-alonso",
+            contest_id: "FL-DAD-SB4-general",
+            office_id: null,
+            phase: "unofficial",
+            projection_status: "projected",
+            outcome_kind: "unopposed",
+            projection_basis: "Unopposed — F.S. 101.151(7)",
+          }),
+        },
+      ],
+    },
+    "per:roberto-j-alonso",
+    asOf
+  );
+  eq("transition visible on profile", out.transitions.map((t) => t.contest_id), ["FL-DAD-SB4-general"]);
+});
+
+await check("profile sources resolve real URLs, never source_id-as-URL", () => {
+  const sources: SourceRow[] = [
+    { source_id: "src:1", url: "https://example.gov/official", publisher: "Example Gov" },
+  ];
+  const out = assembleProfile(
+    {
+      persons: [person("per:a", "Ann")],
+      holders: [holder("ten:a", "off:a", "per:a")],
+      offices: [office("off:a")],
+      actions: [action("act:1", "ten:a")],
+      checkpoints: [],
+      portraits: [],
+      sources,
+      transitions: [],
+    },
+    "per:a",
+    asOf
+  );
+  eq("resolved url", out.sources[0]?.url, "https://example.gov/official");
+  eq("publisher resolved", out.sources[0]?.publisher, "Example Gov");
+  if (out.sources.some((sr) => sr.url === sr.source_id)) throw new Error("source_id leaked as URL");
+});
+
+await check("personCandidates/candidatePerson read only reviewed bridge rows", async () => {
+  const stubLink = (over: Partial<import("../src/types/schema.ts").OfficialPersonCandidate> = {}) => ({
+    person_id: "per:a",
+    candidate_id: "c-2024",
+    source_id: "src:1",
+    verified_at: "2026-11-06T00:00:00Z",
+    ...over,
+  });
+  const fetcher = stub({
+    personCandidacies: async () => [stubLink(), stubLink({ candidate_id: "c-2026" })],
+    personForCandidate: async () => [stubLink()],
+    getCandidates: async (ids) =>
+      ids.map((id) => ({ candidate_id: id, legal_name: "Ann Cand", race_id: "r1", election: "general" })),
+    getPerson: async (id) => [person(id, "Ann Verified")],
+  });
+  const mine = await personCandidates("per:a", fetcher);
+  eq("both candidacies", mine.candidacies.map((c) => c.candidate_id), ["c-2024", "c-2026"]);
+  eq("person resolved", mine.person?.display_name, "Ann Verified");
+  const back = await candidatePerson("c-2024", fetcher);
+  eq("candidate resolves to person", back.person?.person_id, "per:a");
+  eq("link is reviewed", back.linkVerified, true);
+
+  /* An unverified link never resolves; a second verified person never
+     auto-picks one; names alone never link. */
+  const unreviewed = await candidatePerson("c-2024", stub({
+    personForCandidate: async () => [stubLink({ verified_at: null })],
+    getPerson: async (id) => [person(id, "Ann Verified")],
+  }));
+  eq("unreviewed link resolves nothing", unreviewed.person, null);
+  eq("reason", unreviewed.reason, "no_reviewed_person_link");
+  const conflicted = await candidatePerson("c-2024", stub({
+    personForCandidate: async () => [stubLink({ person_id: "per:a" }), stubLink({ person_id: "per:b" })],
+    getPerson: async (id) => [person(id, "Ann Verified")],
+  }));
+  eq("ambiguous link resolves nothing", conflicted.person, null);
 });
 
 if (failures > 0) {

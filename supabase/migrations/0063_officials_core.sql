@@ -618,6 +618,12 @@ CREATE TABLE official_transition_assertion (
       AND actual_service_source_id IS NOT NULL)
     OR phase IN ('pending', 'unofficial')
   ),
+  -- A1 (C review): a ref admitting "pending attachment" is not a
+  -- certification instrument and must never satisfy a certified phase.
+  CONSTRAINT transition_pending_ref_is_not_certification CHECK (
+    phase IN ('pending', 'unofficial')
+    OR actual_certification_ref !~* 'pending'
+  ),
   CONSTRAINT transition_projection_needs_basis_and_source CHECK (
     projection_status = 'none'
     OR (projection_basis IS NOT NULL AND projection_source_id IS NOT NULL)

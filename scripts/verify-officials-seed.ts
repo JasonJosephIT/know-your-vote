@@ -21,7 +21,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildSeed, assertNoRefusedTypes } from "./officials-seed.ts";
+import { buildSeed, assertNoRefusedTypes, assertCertificationGate } from "./officials-seed.ts";
 import { SEED } from "./officials-seed-data.ts";
 import type { SeedData } from "./officials-seed-data.ts";
 import { MEMBERSHIP_EXCEPTIONS } from "../src/lib/election-registry.ts";
@@ -82,7 +82,7 @@ await check("seed applies on top of 0063", async () => {
   const c = await counts();
   eq("persons", c.person, 77); /* 74 roster + 3 decided-seat winners */
   eq("offices", c.office, 74);
-  eq("tenures", c.tenure, 80); /* 74 roster assertions + 6 winner_elect */
+  eq("tenures", c.tenure, 74); /* roster assertions only — A1 seeds no winner_elect */
   eq("coverage rows", c.coverage, 73);
 });
 
@@ -292,47 +292,53 @@ await check("a row without a source citation is skipped and reported", () => {
 
 /* ---------- H18/H19 membership exceptions (pe0 MEMBERSHIP_EXCEPTIONS) ---------- */
 
-await check("every excluded non-ballot Miami-Dade race is covered as winner-elect", async () => {
+await check("every excluded non-ballot Miami-Dade race is covered in the unofficial/projected lane (A1)", async () => {
   const r = await db.query(
-    `SELECT contest_id, phase, outcome_kind, projection_status FROM official_transition_assertion ORDER BY contest_id`
+    `SELECT contest_id, phase, outcome_kind, projection_status, projection_basis, actual_certification_ref FROM official_transition_assertion ORDER BY contest_id`
   );
   const byContest = Object.fromEntries(r.rows.map((x: { contest_id: string }) => [x.contest_id, x]));
   const wanted = MEMBERSHIP_EXCEPTIONS.filter((e) => e.disposition === "excluded").map((e) => e.raceId).sort();
   eq("contest ids match MEMBERSHIP_EXCEPTIONS", Object.keys(byContest).sort(), wanted);
-  for (const row of r.rows as Array<{ contest_id: string; phase: string; outcome_kind: string; projection_status: string }>) {
-    eq(`${row.contest_id} phase`, row.phase, "certified_winner_elect");
-    eq(`${row.contest_id} is not a projection`, row.projection_status, "none");
+  for (const row of r.rows as Array<{ contest_id: string; phase: string; outcome_kind: string; projection_status: string; projection_basis: string | null; actual_certification_ref: string | null }>) {
+    eq(`${row.contest_id} phase is unofficial, not certified (A1)`, row.phase, "unofficial");
+    eq(`${row.contest_id} is a labelled projection`, row.projection_status, "projected");
+    if (!row.projection_basis || !/101\.151|primary/i.test(row.projection_basis)) {
+      throw new Error(`${row.contest_id} projection_basis must carry the honest unopposed/primary basis`);
+    }
+    if (row.actual_certification_ref !== null) {
+      throw new Error(`${row.contest_id} claims certification without an instrument (A1)`);
+    }
     if (row.outcome_kind !== "unopposed" && row.outcome_kind !== "elected_in_primary") {
       throw new Error(`${row.contest_id} outcome_kind ${row.outcome_kind}`);
     }
   }
 });
 
-await check("winner-elect transitions carry certification evidence and NO figures anywhere", async () => {
+await check("no figure columns anywhere on the transition table; no pending ref may claim certification", async () => {
   const cols = (await db.query(
     `SELECT column_name FROM information_schema.columns WHERE table_name = 'official_transition_assertion'`
   )).rows.map((x: { column_name: string }) => x.column_name);
   for (const banned of ["vote_total", "votes", "figure", "percentage", "result_total"]) {
     if (cols.some((c: string) => c.includes(banned))) throw new Error(`figure column leaked into the transition table: ${banned}`);
   }
-  const r = await db.query(
-    `SELECT count(*)::int AS n FROM official_transition_assertion
-      WHERE phase = 'certified_winner_elect'
-        AND (actual_certification_ref IS NULL OR actual_certification_source_id IS NULL)`
-  );
-  eq("all winner-elect rows cite certification evidence", r.rows[0].n, 0);
+  /* A1: the DB itself refuses a certified phase whose ref admits 'pending'. */
+  try {
+    await db.exec(`
+      INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, person_id, phase, actual_certification_ref, actual_certification_source_id, source_id, retrieved_at, verified_at)
+      VALUES ('tr-pending-gate', 'general_2026', 'contest-x', 'per:steve-gallon-iii', 'certified_winner_elect', 'instrument pending attachment', 'src:fs-101-151', 'src:fs-101-151', now(), now());
+    `);
+    throw new Error("pending ref passed the certified-phase CHECK");
+  } catch (e) {
+    if (!/pending|check/i.test((e as Error).message)) throw e;
+  }
 });
 
-await check("6 commission winners get winner_elect tenures; 2 school-board winners stay transition-only", async () => {
+await check("A1: NO winner_elect tenures are seeded; projections create no tenures", async () => {
   const ten = await db.query(
-    `SELECT holder_id, tenure_status, term_start, certification_ref FROM official_office_holder
-      WHERE tenure_status = 'winner_elect' AND holder_id LIKE 'ten:md-cc-%' ORDER BY holder_id`
+    `SELECT count(*)::int AS n FROM official_office_holder
+      WHERE tenure_status = 'winner_elect' AND holder_id LIKE 'ten:md-%'`
   );
-  eq("winner_elect tenure count", ten.rows.length, 6);
-  for (const row of ten.rows as Array<{ term_start: string | null; certification_ref: string | null }>) {
-    eq("no invented term_start on winner-elect", row.term_start, null);
-    if (!row.certification_ref) throw new Error("winner_elect tenure without certification_ref");
-  }
+  eq("seeded winner_elect tenures are zero until instruments attach", ten.rows[0].n, 0);
   const sb = await db.query(
     `SELECT count(*)::int AS n FROM official_office WHERE position_type = 'school_board'`
   );
@@ -343,13 +349,49 @@ await check("6 commission winners get winner_elect tenures; 2 school-board winne
   eq("school-board winners covered by transition", sbTr.rows[0].n, 2);
 });
 
-await check("a winner-elect row never ends the incumbent's tenure", async () => {
+await check("decided-seat transitions leave the roster tenures untouched", async () => {
   const r = await db.query(
     `SELECT tenure_status, count(*)::int AS n FROM official_office_holder
       WHERE office_id = 'off:md-cc-1' GROUP BY tenure_status ORDER BY tenure_status`
   );
   const map = Object.fromEntries(r.rows.map((x: { tenure_status: string; n: number }) => [x.tenure_status, x.n]));
-  eq("CC1 keeps its roster incumbent and gains the winner-elect", map, { pending_term_dates: 1, winner_elect: 1 });
+  eq("CC1 keeps exactly its roster tenure", map, { pending_term_dates: 1 });
+});
+
+await check("A1 seed gate: pending/missing certification cannot claim a certified phase", () => {
+  const bad: SeedData = {
+    ...SEED,
+    transitions: [
+      {
+        ...SEED.transitions[0],
+        phase: "certified_winner_elect",
+        certification_ref: "instrument pending attachment",
+        certification_source_id: "src:fs-101-151",
+      },
+    ],
+    winnerTenures: [],
+  };
+  let threw = false;
+  try {
+    assertCertificationGate(bad);
+  } catch (e) {
+    threw = /A1 certification gate/.test((e as Error).message);
+  }
+  if (!threw) throw new Error("pending certification_ref passed the seed gate");
+  const missing: SeedData = {
+    ...SEED,
+    transitions: [{ ...SEED.transitions[0], phase: "certified_winner_elect", certification_ref: null, certification_source_id: null }],
+    winnerTenures: [],
+  };
+  let threw2 = false;
+  try {
+    assertCertificationGate(missing);
+  } catch {
+    threw2 = true;
+  }
+  if (!threw2) throw new Error("missing certification passed the seed gate");
+  /* The shipped SEED itself must pass its own gate. */
+  assertCertificationGate(SEED);
 });
 
 if (failures > 0) {
