@@ -155,6 +155,31 @@ check(
   !/declared winner|has won|wins the/i.test(route)
 );
 
+/* ---- 4. P1-12 race-page results link (Q2 answer) --------------------- */
+
+const note = read("src/components/features/ResultsTransitionNote.tsx");
+check(
+  "race results note shows only in post-election mode",
+  /mode\.mode !== "post-election"\) return null/.test(note)
+);
+check(
+  "race results note keeps the pending-evidence state",
+  note.includes("Certification evidence has not yet been verified for this contest.")
+);
+check(
+  "race results note links to the results route",
+  /href="\/results\/2026-general"/.test(note)
+);
+check(
+  "race results note never infers certification from a schedule",
+  !/schedule|reporting/i.test(note.replace(/H19|Q2/g, ""))
+);
+const racePage = read("src/app/(public)/races/[raceId]/page.tsx");
+check(
+  "both race-page paths render the results note",
+  (racePage.match(/<ResultsTransitionNote/g) ?? []).length === 2
+);
+
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) {
   console.error(`${failures} check(s) failed`);

@@ -18,6 +18,7 @@ import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { incumbencyFor } from "@/lib/incumbency";
 import { runningMatesFor } from "@/lib/running-mate";
 import { racePhotosFor } from "@/lib/headshots";
+import { ResultsTransitionNote } from "@/components/features/ResultsTransitionNote";
 
 export const revalidate = 3600;
 
@@ -161,6 +162,8 @@ export default async function RacePage({
         </p>
       </RaceHeader>
 
+      <ResultsTransitionNote raceId={raceId} />
+
       <TrackView event="brief_viewed" />
       <IssueFilter
         raceId={raceId}
@@ -209,6 +212,8 @@ async function ListedRace({ listing }: { listing: RaceListingData }) {
       <RaceHeader race={{ ...listing.race, office: officeTitle(listing.race) }}>
         <p className="text-body-sm text-on-surface-muted">{copy.status}</p>
       </RaceHeader>
+
+      <ResultsTransitionNote raceId={listing.race.race_id} />
 
       <section className="flex max-w-[680px] flex-col gap-2 text-body-sm text-on-surface-muted">
         <p>{copy.intro}</p>
