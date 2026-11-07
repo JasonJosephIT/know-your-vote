@@ -3212,6 +3212,145 @@ await check("0058 a re-run is a no-op and keeps the grants", async () => {
 });
 await db.exec("DELETE FROM voting_info_subscription WHERE email ILIKE '%@sub0058.example';");
 
+/* ===========================================================================
+   0063_officials_core (spec §6 RLS invariant, P1-02, suite T03):
+   anon reads only verified rows with a citation and verified, visible
+   parents; private ingestion diagnostics stay ungranted; zero anon or
+   authenticated writes; the identity/tenure/action constraints hold.
+   =========================================================================== */
+await db.exec(`
+  INSERT INTO source (source_id, url, url_norm, publisher, type, lean_tag)
+  VALUES ('src-0063', 'https://example.gov/official', 'example.gov/official', 'Example Gov', 'primary_doc', 'N/A');
+  INSERT INTO candidate (candidate_id, legal_name, party, office_sought, qualifying_status)
+  VALUES ('c-0063', 'Test Candidate', 'NPA', 'X', 'qualified');
+  INSERT INTO news_item (item_type, title, url, source_id)
+  VALUES ('pipeline_event', 'Test story', 'https://example.org/story', 'src-early-test');
+  INSERT INTO official_person (person_id, display_name, identity_source_id, verified_at)
+  VALUES ('per-unver', 'Unverified Person', 'src-0063', NULL),
+         ('per-ver', 'Verified Person', 'src-0063', now());
+  INSERT INTO official_office (office_id, position_type, level, body_name, body_key, state_postal, state_fips, county_fips, district_label, seat_sort_key, selection_rule, source_id, verified_at)
+  VALUES ('off-0063', 'county_commissioner', 'county', 'Test Commission', 't-body', 'FL', '12', '12086', 'District 1', 1, 'elected', 'src-0063', now()),
+         ('off-0063-unver', 'county_commissioner', 'county', 'Test Commission', 't-body', 'FL', '12', '12086', 'District 2', 2, 'elected', 'src-0063', NULL);
+  INSERT INTO official_office_holder (holder_id, office_id, person_id, state_postal, state_fips, county_fips, term_start, tenure_status, selection_method, source_id, verified_at)
+  VALUES ('ten-0063', 'off-0063', 'per-ver', 'FL', '12', '12086', '2020-01-01', 'current', 'elected', 'src-0063', now()),
+         ('ten-0063-unver', 'off-0063', 'per-unver', 'FL', '12', '12086', '2020-01-01', 'former', 'elected', 'src-0063', NULL),
+         ('ten-0063-badparent', 'off-0063-unver', 'per-ver', 'FL', '12', '12086', '2020-01-01', 'former', 'elected', 'src-0063', now());
+  INSERT INTO official_action (action_id, holder_id, body_key, event_key, kind, occurred_at, summary, vote_choice, vote_stage, vote_stage_evidence, source_id, retrieved_at, verified_at)
+  VALUES ('act-0063', 'ten-0063', 't-body', 'ev1', 'vote', '2026-06-01T00:00:00Z', 'Passage', 'yea', 'final_passage', 'clerk table', 'src-0063', now(), now()),
+         ('act-0063-unver', 'ten-0063', 't-body', 'ev2', 'vote', '2026-06-02T00:00:00Z', 'Passage', 'yea', 'final_passage', 'clerk table', 'src-0063', now(), NULL),
+         ('act-0063-badparent', 'ten-0063-unver', 't-body', 'ev3', 'vote', '2026-06-03T00:00:00Z', 'Passage', 'yea', 'final_passage', 'clerk table', 'src-0063', now(), now());
+  INSERT INTO official_body_checkpoint (body_key, dataset, expected_count, parsed_count, missing_ids, parser_version, run_id, complete_through, last_full_reconciliation, coverage_state, verified_at)
+  VALUES ('t-body', 'votes', 1, 1, ARRAY['x-secret'], 'p1', 'run-1', '2026-06-30', now(), 'complete', now());
+`);
+
+await check("0063 anon sees only verified, cited persons", async () => {
+  await db.exec("SET ROLE anon;");
+  const r = await db.query("SELECT person_id FROM official_person ORDER BY person_id;");
+  await db.exec("RESET ROLE;");
+  if (JSON.stringify(r.rows.map((x) => x.person_id)) !== JSON.stringify(["per-ver"])) throw new Error(JSON.stringify(r.rows));
+});
+
+await check("0063 unverified parent rows hide their children", async () => {
+  await db.exec("SET ROLE anon;");
+  const holders = (await db.query("SELECT holder_id FROM official_office_holder ORDER BY holder_id;")).rows.map((x) => x.holder_id);
+  const actions = (await db.query("SELECT action_id FROM official_action ORDER BY action_id;")).rows.map((x) => x.action_id);
+  const offices = (await db.query("SELECT office_id FROM official_office ORDER BY office_id;")).rows.map((x) => x.office_id);
+  await db.exec("RESET ROLE;");
+  if (JSON.stringify(holders) !== JSON.stringify(["ten-0063"])) throw new Error(`holders: ${JSON.stringify(holders)}`);
+  if (JSON.stringify(actions) !== JSON.stringify(["act-0063"])) throw new Error(`actions: ${JSON.stringify(actions)}`);
+  if (JSON.stringify(offices) !== JSON.stringify(["off-0063"])) throw new Error(`offices: ${JSON.stringify(offices)}`);
+});
+
+await check("0063 ingestion diagnostics are not anon-readable", async () => {
+  await db.exec("SET ROLE anon;");
+  try {
+    await db.query("SELECT missing_ids FROM official_body_checkpoint;");
+    await db.exec("RESET ROLE;");
+    throw new Error("anon read missing_ids");
+  } catch (err) {
+    await db.exec("RESET ROLE;");
+    if (!/permission denied/i.test(err.message)) throw new Error(err.message);
+  }
+});
+
+await check("0063 anon reads checkpoint state but SELECT * is refused (named grants)", async () => {
+  await db.exec("SET ROLE anon;");
+  const r = await db.query("SELECT body_key, coverage_state, expected_count FROM official_body_checkpoint;");
+  try {
+    await db.query("SELECT * FROM official_body_checkpoint;");
+    await db.exec("RESET ROLE;");
+    throw new Error("anon read SELECT *");
+  } catch (err) {
+    await db.exec("RESET ROLE;");
+    if (!/permission denied/i.test(err.message)) throw new Error(err.message);
+  }
+  if (r.rows.length !== 1 || r.rows[0].coverage_state !== "complete") throw new Error(JSON.stringify(r.rows));
+});
+
+/* Zero anon/authenticated writes on every officials table — each probe is a
+   fully valid row, so only the policy/grant can refuse it (NOT NULL would
+   fire first and hide the RLS answer). */
+const writeProbes = [
+  ["official_person", `INSERT INTO official_person (person_id, display_name, identity_source_id) VALUES ('hack','Hack','src-0063');`],
+  ["official_person_candidate", `INSERT INTO official_person_candidate (person_id, candidate_id, source_id) VALUES ('per-ver','c-0063','src-0063');`],
+  ["official_office", `INSERT INTO official_office (office_id, position_type, level, state_postal, state_fips, selection_rule, source_id) VALUES ('hack-off','governor','state','FL','12','elected','src-0063');`],
+  ["official_office_county", `INSERT INTO official_office_county (office_id, county_fips, state_fips, relation, source_id) VALUES ('off-0063','12086','12','all','src-0063');`],
+  ["official_office_holder", `INSERT INTO official_office_holder (holder_id, office_id, person_id, state_postal, state_fips, tenure_status, selection_method, source_id) VALUES ('hack-ten','off-0063','per-ver','FL','12','former','elected','src-0063');`],
+  ["official_action", `INSERT INTO official_action (action_id, holder_id, body_key, event_key, kind, occurred_at, summary, source_id, retrieved_at) VALUES ('hack-act','ten-0063','t-body','evx','other',now(),'x','src-0063',now());`],
+  ["official_body_checkpoint", `INSERT INTO official_body_checkpoint (body_key, dataset, coverage_state) VALUES ('hack-body','votes','unknown');`],
+  ["official_person_news", `INSERT INTO official_person_news (person_id, news_item_id, relation, source_id) SELECT 'per-ver', id, 'named', 'src-0063' FROM news_item WHERE title = 'Test story';`],
+  ["official_portrait", `INSERT INTO official_portrait (portrait_id, person_id, image_url, photo_source_id, photo_source_kind, identity_verified_at, verified_at) VALUES ('hack-por','per-ver','https://example.org/p.jpg','src-0063','official_portrait',now(),now());`],
+  ["official_transition_assertion", `INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, person_id, phase, source_id, retrieved_at) VALUES ('hack-tr','general_2026','c1','per-ver','pending','src-0063',now());`],
+];
+await db.exec("SET ROLE anon;");
+for (const [tbl, sql] of writeProbes) {
+  await expectDenied(`0063 anon cannot INSERT ${tbl}`, sql);
+}
+await expectDenied("0063 anon cannot UPDATE officials", "UPDATE official_person SET display_name = 'x';");
+await expectDenied("0063 anon cannot DELETE officials", "DELETE FROM official_action;");
+await db.exec("RESET ROLE; SET ROLE authenticated;");
+for (const [tbl, sql] of writeProbes) {
+  await expectDenied(`0063 authenticated cannot INSERT ${tbl}`, sql);
+}
+await db.exec("RESET ROLE;");
+
+await expectConstraintViolation("0063 duplicate (body,event,tenure,kind) refused",
+  `INSERT INTO official_action (action_id, holder_id, body_key, event_key, kind, occurred_at, summary, vote_choice, vote_stage, vote_stage_evidence, source_id, retrieved_at, verified_at)
+   VALUES ('act-dup', 'ten-0063', 't-body', 'ev1', 'vote', '2026-06-01T00:00:00Z', 'Dup', 'yea', 'final_passage', 'clerk table', 'src-0063', now(), now());`,
+  /duplicate key|unique/i);
+
+await expectConstraintViolation("0063 federal seat cannot carry a county_fips",
+  `INSERT INTO official_office (office_id, position_type, level, state_postal, state_fips, county_fips, selection_rule, source_id, verified_at)
+   VALUES ('off-fed-bad', 'us_senator', 'federal', 'FL', '12', '12086', 'elected', 'src-0063', now());`,
+  /office_county_matches_state|check/i);
+
+await expectConstraintViolation("0063 county seat must carry a matching county_fips",
+  `INSERT INTO official_office (office_id, position_type, level, state_postal, state_fips, county_fips, selection_rule, source_id, verified_at)
+   VALUES ('off-cty-bad', 'county_commissioner', 'county', 'FL', '12', '06037', 'elected', 'src-0063', now());`,
+  /office_county_matches_state|check/i);
+
+await check("0063 transition assertions: anon sees verified only, projection needs basis", async () => {
+  await db.exec(`
+    INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, office_id, person_id, phase, projection_status, projection_basis, projection_source_id, projection_retrieved_at, projection_as_of, source_id, retrieved_at, verified_at)
+    VALUES ('tr-0063-unver', 'general_2026', 'contest-1', 'off-0063', 'per-ver', 'unofficial', 'projected', 'unofficial returns', 'src-0063', now(), now(), 'src-0063', now(), NULL),
+           ('tr-0063-ver', 'general_2026', 'contest-1', 'off-0063', 'per-ver', 'unofficial', 'projected', 'unofficial returns', 'src-0063', now(), now(), 'src-0063', now(), now());
+  `);
+  await db.exec("SET ROLE anon;");
+  const r = await db.query("SELECT assertion_id FROM official_transition_assertion ORDER BY assertion_id;");
+  await db.exec("RESET ROLE;");
+  if (JSON.stringify(r.rows.map((x) => x.assertion_id)) !== JSON.stringify(["tr-0063-ver"])) throw new Error(JSON.stringify(r.rows));
+});
+
+await expectConstraintViolation("0063 winner_elect phase needs certification evidence",
+  `INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, person_id, phase, source_id, retrieved_at, verified_at)
+   VALUES ('tr-bad-elect', 'general_2026', 'contest-1', 'per-ver', 'certified_winner_elect', 'src-0063', now(), now());`,
+  /transition_phase_needs_actual_evidence|check/i);
+
+await expectConstraintViolation("0063 a projection needs basis and source",
+  `INSERT INTO official_transition_assertion (assertion_id, cycle_key, contest_id, person_id, phase, projection_status, source_id, retrieved_at, verified_at)
+   VALUES ('tr-bad-proj', 'general_2026', 'contest-1', 'per-ver', 'unofficial', 'projected', 'src-0063', now(), now());`,
+  /transition_projection_needs_basis|check/i);
+
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);
