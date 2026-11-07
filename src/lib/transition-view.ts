@@ -203,3 +203,66 @@ export function evidenceMatrix(rows: readonly TransitionViewRow[]): EvidenceMatr
     projected,
   };
 }
+
+/* ---- person-side views (P1-11 profile, P1-17 carousel) ---------------- */
+
+/* How a decided evidence reference describes the outcome. The refs are the
+   reviewed strings the snapshot layer writes (statute / primary canvass);
+   anything unrecognized claims nothing. */
+export function outcomeFromEvidenceRef(
+  ref: string | null
+): "unopposed" | "elected_in_primary" | null {
+  if (!ref) return null;
+  if (/101\.151/.test(ref)) return "unopposed";
+  if (/primary canvass/i.test(ref)) return "elected_in_primary";
+  return null;
+}
+
+export type TenureTransitionView = {
+  statusLabel: string;
+  outcomeLabel: string | null;
+  evidence: string | null;
+};
+
+/* The transition status a tenure may claim (§6 "Current vs winner-elect"):
+   a certified contest can establish winner-elect evidence but never ends
+   the incumbent's tenure; unknown term dates stay "not yet verified" and
+   never invent a January date. No pre-certification winner labels. */
+export function tenureTransitionView(tenure: {
+  tenure_status: string;
+  certification_ref: string | null;
+}): TenureTransitionView {
+  if (tenure.tenure_status === "winner_elect") {
+    const outcome = outcomeFromEvidenceRef(tenure.certification_ref);
+    return {
+      statusLabel: "Winner-elect",
+      outcomeLabel: outcome ? (DECIDED_OUTCOME_LABEL[outcome] ?? null) : null,
+      evidence: tenure.certification_ref,
+    };
+  }
+  if (tenure.tenure_status === "pending_term_dates") {
+    return {
+      statusLabel: "Term dates not yet verified",
+      outcomeLabel: null,
+      evidence: null,
+    };
+  }
+  return {
+    statusLabel: tenure.tenure_status === "current" ? "Current" : "Former",
+    outcomeLabel: null,
+    evidence: null,
+  };
+}
+
+/* A person's projected-incoming status, if a reviewed snapshot supports
+   one (H18). Match is on the stable person ID; a projection is separate
+   from current tenure and never replaces or changes it. */
+export function projectionForPerson(
+  contests: readonly ContestRow[],
+  personId: string
+): { block: ProjectionBlock | null; note: string | null } {
+  const match = contests.find((c) => c.projectedName === personId);
+  if (!match) return { block: null, note: null };
+  const row = transitionViewRow(match);
+  return { block: row.projection, note: row.projectionNote };
+}
