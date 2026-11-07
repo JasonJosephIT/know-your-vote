@@ -35,8 +35,11 @@ export default async function DirectoryPage({
   const state = typeof sp.state === "string" && validState(sp.state) ? sp.state : null;
   const countyFips =
     typeof sp.county === "string" && validCountyFips(sp.county) ? sp.county : null;
-  /* The loader has no cached wrapper yet (C ships one for the location and
-      profile seams); the directory set is small and always fresh this way. */
+  /* No cached wrapper exists for this loader (C ships them for the
+      location and profile seams), so every render reads the current
+      rows — the read is uncached; DATA freshness is still whatever the
+      ingest/reconciliation behind those rows has achieved (D09), not a
+      property of this call. */
   const result = await getOfficialsDirectory({
     state,
     countyFips,

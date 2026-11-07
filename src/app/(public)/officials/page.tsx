@@ -12,6 +12,7 @@ import {
   cachedOfficialsForLocation,
   validCountyFips,
   validState,
+  type LocationPrecision,
 } from "@/lib/officials";
 
 export const metadata = {
@@ -31,7 +32,7 @@ export const metadata = {
    The roster comes from C's cached loader only (never the service client),
    in the loader's fixed seat order. The directory is one click away. */
 
-const PRECISION_COPY: Record<string, string> = {
+const PRECISION_COPY: Record<LocationPrecision, string> = {
   county_wide:
     "This list covers the people who serve your county \u2014 county, state and federal. We can\u2019t narrow it to your exact address yet, so a seat that covers only part of the county is included too.",
   partially_resolved:
