@@ -1,6 +1,6 @@
 ---
 status: active
-progress: Statewide plan phase 1 (Orange perfected) week 1 — decisions recorded; 0063 reconcile, Orange source registry, schema spec in progress on ao/know-your-vote-49/statewide-w1
+progress: Statewide phase 1 week 1 — items 1–4 done (decisions, 0063 reconciled, Orange source registry, schema spec + 8 tickets); item 5 (two dry-run adapters) next
 next_date: 2026-11-19
 updated: 2026-11-12
 ---
@@ -10,10 +10,10 @@ Statewide Florida plan, phase 1 "Orange County perfected", week 1 (Nov 13–19) 
 Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed, loaders, election-mode switch) is on that base, unmerged. FL legislators, House-county coverage and term dates remain honest unresolved gaps.
 
 ## Next
-1. Week 1 item 5: first two dry-run adapters with fixtures — Orange County meetings (Legistar `occompt`) and Orlando permits (open data `ryhf-m453`).
-2. Founder: send the three drafted human asks (Florida Press Service, OCLS, Orange County).
-3. Week 2: notices adapter (links-only if reuse terms still unknown), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
-4. Merge 0063 + mode switch to main (needs founder go-ahead; live migration needs a separate yes).
+1. Week 1 item 5: first two dry-run adapters with fixtures — Orange County meetings (Legistar `occompt`; key votes on returned `VoteEventItemId`) and Orlando permits (open data `ryhf-m453`; drop owner/contractor/phone columns at ingest).
+2. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause and whether permits show street address (docs/post-election/orange-sources.md §7).
+3. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it.
+4. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
 - 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
