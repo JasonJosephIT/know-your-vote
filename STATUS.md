@@ -11,11 +11,12 @@ Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed,
 
 ## Next
 1. Week 1 item 5: first two dry-run adapters with fixtures — Orange County meetings (Legistar `occompt`; key votes on returned `VoteEventItemId`) and Orlando permits (open data `ryhf-m453`; drop owner/contractor/phone columns at ingest).
-2. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause and whether permits show street address (docs/post-election/orange-sources.md §7).
+2. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause (docs/post-election/orange-sources.md §7).
 3. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it.
 4. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
+- 2026-11-12 — Permits store commissioner district and neighbourhood only; no street address (founder). Owner, contractor and phone columns are dropped at ingest (decision 3).
 - 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
   1. Gate for statewide = the ten Orange County pipeline criteria (plan A.5), held 4 consecutive weeks across notices, permits, local news, events and officials' records. This deliberately lifts H01.
   2. Only Class 1 items (government records making no claim about a person) publish without the founder. Anything naming a person, any summary, and any neutrality call stays with the founder. Revisit after 200 audited items.

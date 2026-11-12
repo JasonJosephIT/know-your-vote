@@ -111,11 +111,10 @@ pe2 columns kept: `id`, `kind`, body/office link, `title`, `starts_at`, `ends_at
 | `estimated_cost` | numeric NULL | |
 | `district` | text NULL | commissioner district |
 | `neighborhood` | text NULL | |
-| `address` | text NULL | **only if founder approves** (orange-sources.md §7 item 5); otherwise column omitted |
 | `selection_rule` | text | id of the fixed published rule that admitted it (decision 3) |
 | evidence block, `source_endpoint_id`, `verified_at` | | |
 
-Never stored: owner names, contractor names/addresses/phones, private provider names (Orlando columns listed in orange-sources.md §3). Ingest drops them before any write, and a test asserts the drop.
+Never stored: street address, parcel number, coordinates (founder 2026-11-12), owner names, contractor names/addresses/phones, private provider names (Orlando columns listed in orange-sources.md §3). Ingest drops them before any write, and a test asserts the drop.
 
 ### 2.7 `audit_event`
 

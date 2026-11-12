@@ -1,6 +1,6 @@
 # 07 Migration: permit
 
-Status: blocked by 01, 03; address column waits on founder decision (orange-sources.md §7 item 5)
+Status: blocked by 01, 03. No address column (founder 2026-11-12)
 Type: task
 Blast radius: high
 
@@ -10,7 +10,7 @@ Spec: §2.6, decision 3
 `permit` table with no person/contractor/phone columns; selection_rule id; evidence block.
 
 ## Acceptance criteria
-- [ ] Schema has no column matching /name|phone|email|contractor|owner/.
+- [ ] Schema has no column matching /name|phone|email|contractor|owner|address|parcel|location|geo/.
 - [ ] RLS anon verified-only.
 
 ## Where to look
