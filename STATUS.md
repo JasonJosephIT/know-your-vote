@@ -1,21 +1,24 @@
 ---
 status: active
-progress: Statewide phase 1 week 1 — items 1–4 done (decisions, 0063 reconciled, Orange source registry, schema spec + 8 tickets); item 5 (two dry-run adapters) next
+progress: Statewide phase 1 week 1 — items 1–5 done (decisions, 0063 reconciled, Orange source registry, schema spec + 8 tickets, two dry-run adapters with fixtures); founder asks + go-ahead next
 next_date: 2026-11-19
 updated: 2026-11-12
 ---
 ## Now
 Statewide Florida plan, phase 1 "Orange County perfected", week 1 (Nov 13–19) on branch ao/know-your-vote-49/statewide-w1 (base ao/receive-final-phase/p1-13-nav 0f3a2ba, which already contains pe1-bcd f910ee2 and migration 0063). Local commits only: no push, PR, deploy or DB writes.
 
+Item 5 landed on ao/know-your-vote-50/item5-adapters (commits 621bd29, eb00dae, unmerged): Legistar meetings adapter (votes keyed on the returned VoteEventItemId — fixture-tested 49152→49277) and Orlando permits adapter (nine allowlisted fields only, personal/contact fields dropped and tested), typed records + evidence block, dry-run with the write path unimplemented. Week-1 gate green: typecheck clean, lint 0 errors, verify 121 passed / 0 failed / 3 skipped.
+
 Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed, loaders, election-mode switch) is on that base, unmerged. FL legislators, House-county coverage and term dates remain honest unresolved gaps.
 
 ## Next
-1. Week 1 item 5: first two dry-run adapters with fixtures — Orange County meetings (Legistar `occompt`; key votes on returned `VoteEventItemId`) and Orlando permits (open data `ryhf-m453`; drop owner/contractor/phone columns at ingest).
-2. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause (docs/post-election/orange-sources.md §7).
-3. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it.
-4. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
+1. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause (docs/post-election/orange-sources.md §7).
+2. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it. Item-5 branches merge with it.
+3. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
+- 2026-11-12 — Permit selection rule fixed as `orlando-new-build-demo-commercial@1` (item 5): worktype or application_type in {new, demolition, commercial} and estimated_cost > $100,000; named constant in `scripts/orlando-permits.ts`, rule id stored on every record as `selection_rule`.
+- 2026-11-12 — Week-1 gate (`npm run typecheck && npm run lint && npm run verify`) failed on lint at c661de5 before item 5; repaired in 621bd29 (DirectoryFilters `<a>` → `next/link`; eslint ignores gitignored `.mimocode/**` scaffolding) so the gate passes for every worker.
 - 2026-11-12 — Permits store commissioner district and neighbourhood only; no street address (founder). Owner, contractor and phone columns are dropped at ingest (decision 3).
 - 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
   1. Gate for statewide = the ten Orange County pipeline criteria (plan A.5), held 4 consecutive weeks across notices, permits, local news, events and officials' records. This deliberately lifts H01.
