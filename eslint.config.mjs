@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent session scaffolding (gitignored) is not repo code:
+    ".mimocode/**",
   ]),
 ]);
 
