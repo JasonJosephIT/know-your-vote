@@ -17,7 +17,7 @@ Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed,
 3. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
-- 2026-11-12 — Permit selection rule fixed as `orlando-new-build-demo-commercial@1` (item 5): worktype or application_type in {new, demolition, commercial} and estimated_cost > $100,000; named constant in `scripts/orlando-permits.ts`, rule id stored on every record as `selection_rule`.
+- 2026-11-12 — Permit selection rule `orlando-new-build-demo-commercial@1` is PROVISIONAL (worker -50 proposal, not a founder decision): worktype or application_type in {new, demolition, commercial} and estimated_cost > $100,000. Review by -49 found 'commercial' never matches: Orlando records it in `plan_review_type`, which is not fetched. Founder to set the cost floor and approve adding `plan_review_type`.
 - 2026-11-12 — Week-1 gate (`npm run typecheck && npm run lint && npm run verify`) failed on lint at c661de5 before item 5; repaired in 621bd29 (DirectoryFilters `<a>` → `next/link`; eslint ignores gitignored `.mimocode/**` scaffolding) so the gate passes for every worker.
 - 2026-11-12 — Permits store commissioner district and neighbourhood only; no street address (founder). Owner, contractor and phone columns are dropped at ingest (decision 3).
 - 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
@@ -57,6 +57,7 @@ Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed,
 - 2026-09-07 — Only stated positions ship for the 2026 general (quoted from candidate sites).
 
 ## Open items / waiting on
+- Permit selection rule (item 5): founder to set the cost floor ($100,000 is a placeholder) and say yes/no to fetching `plan_review_type` so 'commercial' can match.
 - Statewide week 1 human asks drafted, not sent (AO artifact know-your-vote-49): Florida Press Service (index floridapublicnotices.com), Orange County Library (events API key), Orange County (notices website + calendar reuse). Founder to fill sender details and send.
 - Know the Receipts: ANI-01 v6 and ANI-02 v7 awaiting Jason's review; vertical ANI-02 is a crop (reframe = 63 credits); "lines assets" still unclear.
 - ANI-08 + ANI-02 (final-nov2-3/): post text and alt text drafted 2026-10-31 (`captions.md`, `alt-text.md`), awaiting founder approval. "Early voting ended" is true in every Florida county only from Mon 2026-11-02, so run Nov 2–3 only. 2.38 Higgsfield credits left.
