@@ -1,5 +1,5 @@
-[{"permit_number":"ENG2025-13050","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"6","neighborhood":"Johnson Village"}
-,{"permit_number":"ENG2026-12871","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"1","neighborhood":"Vista Park"}
-,{"permit_number":"ENG2026-10828","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"5","neighborhood":"Seaboard Industrial"}
-,{"permit_number":"ENG2025-11240","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"3","neighborhood":"College Park"}
-,{"permit_number":"ENG2026-12739","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"3","neighborhood":"Orwin Manor"}]
+[{"permit_number":"ENG2026-11804","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","plan_review_type":"Commercial"}
+,{"permit_number":"ENG2026-12631","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"3","neighborhood":"Park Lake/Highland","plan_review_type":"Residential 1/2"}
+,{"permit_number":"ENG2025-11240","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"3","neighborhood":"College Park","plan_review_type":"Residential 1/2"}
+,{"permit_number":"ENG2025-13050","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"6","neighborhood":"Johnson Village","plan_review_type":"Residential 1/2"}
+,{"permit_number":"ENG2026-12629","application_type":"Engineering","worktype":" ","application_status":"Open","estimated_cost":"0","commissioner_district":"3","neighborhood":"Park Lake/Highland","plan_review_type":"Residential 1/2"}]

@@ -2,10 +2,11 @@
    data.cityoforlando.net/resource/ryhf-m453.json.
 
    Privacy rules in force (founder 2026-11-12, orange-sources.md §3,
-   spec §2.6): the request uses $select so only nine fields are ever
+   spec §2.6): the request uses $select so only ten fields are ever
    fetched — permit_number, application_type, worktype, application_status,
    processed_date, issue_permit_date, estimated_cost, commissioner_district,
-   neighborhood. NO street address, parcel number, coordinates, owner,
+   neighborhood, plan_review_type (added by founder 2026-11-16 so
+   'commercial' can match; it is a review category, not personal data). NO street address, parcel number, coordinates, owner,
    contractor or private-provider fields. Ingest drops every other field
    before any output, fixture or log, and verify-orlando-permits.ts
    asserts the drop.
@@ -15,8 +16,8 @@
    one second.
 
    Selection (decision 3: one fixed published rule): PERMIT_SELECTION_RULE
-   below admits new build, demolition or commercial work above a fixed
-   estimated-cost floor. The rule id is stored on every record
+   below admits new build, demolition or commercial work at or above a
+   fixed estimated-cost floor ($500,000, founder 2026-11-16). The rule id is stored on every record
    (spec §2.6 selection_rule).
 
    Dry-run: this module writes nothing. The explicit write flag reaches
@@ -43,17 +44,18 @@ export const RESOURCE_URL = "https://data.cityoforlando.net/resource/ryhf-m453.j
 /* ---- the fixed published selection rule (decision 3) ------------------- */
 
 export const PERMIT_SELECTION_RULE = {
-  rule_id: "orlando-new-build-demo-commercial@1",
+  rule_id: "orlando-new-build-demo-commercial@2",
   description:
-    "New build, demolition or commercial work estimated above the fixed cost floor (founder rule, 2026-11-12).",
-  /** Matched case-insensitively against application_type OR worktype.
+    "New build, demolition or commercial work with an estimated cost of $500,000 and up (founder decision, 2026-11-16).",
+  /** Matched case-insensitively against application_type OR worktype OR
+   *  plan_review_type (Orlando records commercial work in plan_review_type).
    *  Observed 2026-11-12 worktype vocabulary: "New", "Alteration". */
   categories: ["new", "demolition", "commercial"],
-  /** estimated_cost must be strictly above this floor. */
-  estimated_cost_floor: 100_000,
+  /** estimated_cost must be at or above this floor (inclusive). */
+  estimated_cost_floor: 500_000,
 } as const;
 
-/* ---- field policy: allowlist of nine, denylist named for tests --------- */
+/* ---- field policy: allowlist of ten, denylist named for tests --------- */
 
 export const KEEP_FIELDS = [
   "permit_number",
@@ -65,6 +67,7 @@ export const KEEP_FIELDS = [
   "estimated_cost",
   "commissioner_district",
   "neighborhood",
+  "plan_review_type",
 ] as const;
 
 export const DROPPED_FIELDS = [
@@ -103,6 +106,8 @@ export interface PermitRecord {
   /** commissioner district (spec §2.6 district) */
   commissioner_district: string | null;
   neighborhood: string | null;
+  /** review category as published (e.g. Commercial, Residential 1/2) */
+  plan_review_type: string | null;
   /** id of the fixed published rule that admitted it */
   selection_rule: string;
   source_endpoint_id: string;
@@ -118,7 +123,7 @@ export interface PermitRun extends RunEnvelope<PermitRecord> {
 
 /* ---- sanitation -------------------------------------------------------- */
 
-/** Keep only the nine allowlisted fields. Everything else — every
+/** Keep only the ten allowlisted fields. Everything else — every
  *  address, parcel, location, geocode, owner, contractor, phone or
  *  private-provider field — is dropped before any output, fixture or
  *  log. */
@@ -156,18 +161,19 @@ function asNumber(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** The fixed rule: a category in application_type or worktype, and
- *  estimated_cost strictly above the floor. */
+/** The fixed rule: a category in application_type, worktype or
+ *  plan_review_type, and estimated_cost at or above the floor. */
 export function admitByRule(row: {
   application_type: string | null;
   worktype: string | null;
+  plan_review_type?: string | null;
   estimated_cost: number | null;
 }): boolean {
-  const haystack = `${row.application_type ?? ""} ${row.worktype ?? ""}`.toLowerCase();
+  const haystack = `${row.application_type ?? ""} ${row.worktype ?? ""} ${row.plan_review_type ?? ""}`.toLowerCase();
   const inCategory = PERMIT_SELECTION_RULE.categories.some((c) =>
     new RegExp(`(^|\\W)${c}(\\W|$)`, "i").test(haystack)
   );
-  return inCategory && (row.estimated_cost ?? -Infinity) > PERMIT_SELECTION_RULE.estimated_cost_floor;
+  return inCategory && (row.estimated_cost ?? -Infinity) >= PERMIT_SELECTION_RULE.estimated_cost_floor;
 }
 
 export function toPermitRecord(
@@ -180,6 +186,7 @@ export function toPermitRecord(
   const parsed = {
     application_type: asString(clean.application_type),
     worktype: asString(clean.worktype),
+    plan_review_type: asString(clean.plan_review_type),
     estimated_cost: asNumber(clean.estimated_cost),
   };
   if (!admitByRule(parsed)) return null;
@@ -195,6 +202,7 @@ export function toPermitRecord(
     estimated_cost: parsed.estimated_cost,
     commissioner_district: asString(clean.commissioner_district),
     neighborhood: asString(clean.neighborhood),
+    plan_review_type: parsed.plan_review_type,
     selection_rule: PERMIT_SELECTION_RULE.rule_id,
     source_endpoint_id: SOURCE_ENDPOINT_ID,
     verified_at: null,
@@ -202,13 +210,13 @@ export function toPermitRecord(
   };
 }
 
-/* ---- request URL (nine fields only) ------------------------------------ */
+/* ---- request URL (ten fields only) ------------------------------------ */
 
 export function permitsUrl(limit = 5, minCost: number | null = null): string {
   const select = KEEP_FIELDS.join(",");
   const params = new URLSearchParams({ $select: select, $limit: String(limit) });
   params.set("$order", "processed_date DESC");
-  if (minCost !== null) params.set("$where", `estimated_cost>${minCost}`);
+  if (minCost !== null) params.set("$where", `estimated_cost>=${minCost}`);
   return `${RESOURCE_URL}?${params.toString()}`;
 }
 

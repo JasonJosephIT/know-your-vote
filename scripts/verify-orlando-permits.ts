@@ -8,9 +8,11 @@
      and any other personal or contact field never appear in fixtures or
      output — proven here on the committed fixtures, on a synthetic row
      stuffed with forbidden fields and sentinels, and on adapter output;
-   - the request $select carries exactly the nine allowlisted fields;
+   - the request $select carries exactly the ten allowlisted fields
+     (nine + plan_review_type, founder 2026-11-16);
    - the fixed published selection rule (new build / demolition /
-     commercial above a cost floor) admits and rejects as named, and its
+     commercial, matched on application_type, worktype or plan_review_type,
+     at or above the $500,000 floor, founder 2026-11-16) admits and rejects as named, and its
      rule id rides on every record;
    - every record carries the evidence block;
    - "fetched nothing" vs "nothing there" is distinguishable;
@@ -60,7 +62,7 @@ function ok(name: string, cond: boolean, detail = ""): void {
 
 const SENTINEL = "SENTINEL-PII-DO-NOT-LEAK";
 
-/** Build a raw row as a hostile upstream would: nine allowed fields plus
+/** Build a raw row as a hostile upstream would: ten allowed fields plus
  *  every named forbidden field and a couple of unnamed contact fields. */
 function hostileRow(): Record<string, unknown> {
   const row: Record<string, unknown> = {
@@ -70,9 +72,10 @@ function hostileRow(): Record<string, unknown> {
     application_status: "Open",
     processed_date: "2026-01-02T00:00:00.000",
     issue_permit_date: "2026-02-03T00:00:00.000",
-    estimated_cost: "250000",
+    estimated_cost: "750000",
     commissioner_district: "2",
     neighborhood: "Test Park",
+    plan_review_type: "Commercial",
   };
   for (const f of DROPPED_FIELDS) row[f] = `${SENTINEL}-${f}`;
   row.contact_email = `${SENTINEL}-email`;
@@ -145,7 +148,7 @@ await check("adapter output over the fixtures has only allowed fields", () => {
   }
 });
 
-await check("request $select fetches exactly the nine allowlisted fields", () => {
+await check("request $select fetches exactly the ten allowlisted fields", () => {
   const url = permitsUrl(5);
   ok("socrata resource", url.startsWith("https://data.cityoforlando.net/resource/ryhf-m453.json"), url);
   const select = new URL(url).searchParams.get("$select") ?? "";
@@ -153,26 +156,30 @@ await check("request $select fetches exactly the nine allowlisted fields", () =>
   for (const f of DROPPED_FIELDS) ok(`no ${f} in $select`, !select.includes(f), select);
 });
 
-await check("selection rule admits new build / demolition / commercial above the floor", () => {
-  const base = { application_type: "Building Permit", worktype: "New", estimated_cost: 200_000 };
+await check("selection rule admits new build / demolition / commercial at or above the floor", () => {
+  const base = { application_type: "Building Permit", worktype: "New", plan_review_type: "Residential 1/2", estimated_cost: 600_000 };
+  eq("rule id is v2", PERMIT_SELECTION_RULE.rule_id, "orlando-new-build-demo-commercial@2");
+  eq("floor is $500,000", PERMIT_SELECTION_RULE.estimated_cost_floor, 500_000);
   ok("new above floor", admitByRule(base));
   ok("demolition", admitByRule({ ...base, worktype: "Demolition" }));
   ok("commercial in worktype", admitByRule({ ...base, worktype: "Commercial" }));
   ok("commercial in application_type", admitByRule({ ...base, application_type: "Commercial Permit", worktype: "Fit-out" }));
-  ok("alteration rejected", !admitByRule({ ...base, worktype: "Alteration" }));
+  ok("commercial in plan_review_type", admitByRule({ ...base, worktype: "Alteration", plan_review_type: "Commercial" }));
+  ok("residential alteration rejected", !admitByRule({ ...base, worktype: "Alteration" }));
   ok("engineering rejected", !admitByRule({ ...base, application_type: "Engineering", worktype: " " }));
-  ok("at the floor is not above it", !admitByRule({ ...base, estimated_cost: PERMIT_SELECTION_RULE.estimated_cost_floor }));
-  ok("below the floor rejected", !admitByRule({ ...base, estimated_cost: 50_000 }));
+  ok("exactly $500,000 is admitted (inclusive)", admitByRule({ ...base, estimated_cost: 500_000 }));
+  ok("$499,999 rejected", !admitByRule({ ...base, estimated_cost: 499_999 }));
+  ok("old $100,000+ band rejected", !admitByRule({ ...base, estimated_cost: 200_000 }));
   ok("renewal does not match new", !admitByRule({ ...base, worktype: "Renewal" }));
 
   const run = runPermits({ response: loadFixtureResponse("permits-high-cost.json"), runId: "rule" });
-  eq("four of five high-cost rows admitted", run.item_count, 4);
-  eq("one rejected by rule", run.rejected_by_rule, 1);
+  eq("all five high-cost rows admitted (all plan_review_type Commercial)", run.item_count, 5);
+  eq("none rejected by rule", run.rejected_by_rule, 0);
   for (const record of run.records) {
     eq("rule id on every record", record.selection_rule, PERMIT_SELECTION_RULE.rule_id);
   }
-  const altered = run.records.find((r) => r.worktype === "Alteration");
-  ok("the Alteration row is not admitted", !altered);
+  const altered = run.records.find((r) => r.permit_number === "BLD2025-14133");
+  ok("the $500M commercial Alteration is admitted via plan_review_type", altered?.plan_review_type === "Commercial");
 });
 
 await check("field mapping and normalization", () => {
@@ -188,6 +195,7 @@ await check("field mapping and normalization", () => {
   eq("estimated_cost is a number", record.estimated_cost, 365577083);
   eq("commissioner_district kept", record.commissioner_district, "1");
   eq("neighborhood kept", record.neighborhood, "ORLANDO INTERNATIONAL AIRPORT");
+  eq("plan_review_type kept", record.plan_review_type, "Commercial");
   eq("verified_at null in dry-run", record.verified_at, null);
 
   const sparse = run.records.find((r) => r.permit_number === "BLD2005-13372");

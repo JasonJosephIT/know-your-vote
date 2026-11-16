@@ -2,22 +2,24 @@
 status: active
 progress: Statewide phase 1 week 1 — items 1–5 done (decisions, 0063 reconciled, Orange source registry, schema spec + 8 tickets, two dry-run adapters with fixtures); founder asks + go-ahead next
 next_date: 2026-11-19
-updated: 2026-11-12
+updated: 2026-11-16
 ---
 ## Now
 Statewide Florida plan, phase 1 "Orange County perfected", week 1 (Nov 13–19) on branch ao/know-your-vote-49/statewide-w1 (base ao/receive-final-phase/p1-13-nav 0f3a2ba, which already contains pe1-bcd f910ee2 and migration 0063). Local commits only: no push, PR, deploy or DB writes.
 
-Item 5 landed on ao/know-your-vote-50/item5-adapters (commits 621bd29, eb00dae, unmerged): Legistar meetings adapter (votes keyed on the returned VoteEventItemId — fixture-tested 49152→49277) and Orlando permits adapter (nine allowlisted fields only, personal/contact fields dropped and tested), typed records + evidence block, dry-run with the write path unimplemented. Week-1 gate green: typecheck clean, lint 0 errors, verify 121 passed / 0 failed / 3 skipped.
+Item 5 (from ao/know-your-vote-50/item5-adapters, commits 621bd29, eb00dae; fast-forwarded into this branch, permit rule updated to @2 on 2026-11-16): Legistar meetings adapter (votes keyed on the returned VoteEventItemId — fixture-tested 49152→49277) and Orlando permits adapter (ten allowlisted fields incl. plan_review_type; rule @2, $500,000+; personal/contact fields dropped and tested), typed records + evidence block, dry-run with the write path unimplemented. Week-1 gate green: typecheck clean, lint 0 errors, verify 121 passed / 0 failed / 3 skipped.
 
 Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed, loaders, election-mode switch) is on that base, unmerged. FL legislators, House-county coverage and term dates remain honest unresolved gaps.
 
 ## Next
-1. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md); decide orlando.gov "no commercial use" clause (docs/post-election/orange-sources.md §7).
+1. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md).
 2. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it. Item-5 branches merge with it.
 3. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
-- 2026-11-12 — Permit selection rule `orlando-new-build-demo-commercial@1` is PROVISIONAL (worker -50 proposal, not a founder decision): worktype or application_type in {new, demolition, commercial} and estimated_cost > $100,000. Review by -49 found 'commercial' never matches: Orlando records it in `plan_review_type`, which is not fetched. Founder to set the cost floor and approve adding `plan_review_type`.
+- 2026-11-16 — orlando.gov "no commercial use" clause is not a blocker: Know Your Vote is a non-profit (founder). Orlando events may be read under the existing robots rules.
+- 2026-11-16 — Orlando permits also fetch `plan_review_type` (ten allowlisted fields) so 'commercial' can match; it is a review category, not personal data (founder).
+- 2026-11-16 — Permit selection rule `orlando-new-build-demo-commercial@2`: new build, demolition or commercial (matched on application_type, worktype or plan_review_type) with estimated cost $500,000 and up, inclusive (founder). Replaces the provisional @1 ($100,000 floor, never a founder decision).
 - 2026-11-12 — Week-1 gate (`npm run typecheck && npm run lint && npm run verify`) failed on lint at c661de5 before item 5; repaired in 621bd29 (DirectoryFilters `<a>` → `next/link`; eslint ignores gitignored `.mimocode/**` scaffolding) so the gate passes for every worker.
 - 2026-11-12 — Permits store commissioner district and neighbourhood only; no street address (founder). Owner, contractor and phone columns are dropped at ingest (decision 3).
 - 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
@@ -57,7 +59,6 @@ Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed,
 - 2026-09-07 — Only stated positions ship for the 2026 general (quoted from candidate sites).
 
 ## Open items / waiting on
-- Permit selection rule (item 5): founder to set the cost floor ($100,000 is a placeholder) and say yes/no to fetching `plan_review_type` so 'commercial' can match.
 - Statewide week 1 human asks drafted, not sent (AO artifact know-your-vote-49): Florida Press Service (index floridapublicnotices.com), Orange County Library (events API key), Orange County (notices website + calendar reuse). Founder to fill sender details and send.
 - Know the Receipts: ANI-01 v6 and ANI-02 v7 awaiting Jason's review; vertical ANI-02 is a crop (reframe = 63 credits); "lines assets" still unclear.
 - ANI-08 + ANI-02 (final-nov2-3/): post text and alt text drafted 2026-10-31 (`captions.md`, `alt-text.md`), awaiting founder approval. "Early voting ended" is true in every Florida county only from Mon 2026-11-02, so run Nov 2–3 only. 2.38 Higgsfield credits left.

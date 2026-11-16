@@ -3,20 +3,21 @@
  "entries": [
   {
    "file": "permits.json",
-   "url": "https://data.cityoforlando.net/resource/ryhf-m453.json?$select=permit_number,application_type,worktype,application_status,processed_date,issue_permit_date,estimated_cost,commissioner_district,neighborhood&$limit=5&$order=processed_date DESC",
+   "url": "https://data.cityoforlando.net/resource/ryhf-m453.json?$select=permit_number,application_type,worktype,application_status,processed_date,issue_permit_date,estimated_cost,commissioner_district,neighborhood,plan_review_type&$limit=5&$order=processed_date DESC",
    "http_status": 200,
-   "retrieved_at": "2026-11-12T21:37:13Z",
-   "content_sha256": "fe966b4fa51c944862a48dc833e38d7edf543e0b40a83329cd9756195f8a083f",
+   "retrieved_at": "2026-11-16T20:49:44Z",
+   "content_sha256": "86a32156ffc607d2b9cda6ec68d511b89e633fe4e33087afa4e9853ad460559d",
    "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)"
   },
   {
    "file": "permits-high-cost.json",
-   "url": "https://data.cityoforlando.net/resource/ryhf-m453.json?$select=permit_number,application_type,worktype,application_status,processed_date,issue_permit_date,estimated_cost,commissioner_district,neighborhood&$where=estimated_cost>100000&$order=estimated_cost DESC&$limit=5",
+   "url": "https://data.cityoforlando.net/resource/ryhf-m453.json?$select=permit_number,application_type,worktype,application_status,processed_date,issue_permit_date,estimated_cost,commissioner_district,neighborhood,plan_review_type&$where=estimated_cost>=500000&$order=estimated_cost DESC&$limit=5",
    "http_status": 200,
-   "retrieved_at": "2026-11-12T21:37:49Z",
-   "content_sha256": "cf573adac84f10799d03b8ba7a72444e70991654a60500d50043308781ee3eaa",
+   "retrieved_at": "2026-11-16T20:49:46Z",
+   "content_sha256": "fb605e547ef6f0fbddf948ab7d280efd4f1693d78d8e837d2101fc5030091870",
    "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)",
-   "note": "$select fetches only the nine allowlisted fields, so no address, parcel, location, geocode, owner, contractor or private-provider field is ever retrieved."
+   "note": "$select fetches only the ten allowlisted fields (nine + plan_review_type, founder 2026-11-16), so no address, parcel, location, geocode, owner, contractor or private-provider field is ever retrieved."
   }
- ]
+ ],
+ "recaptured": "2026-11-16 by -49: ten-field select and the $500,000 inclusive floor (founder decisions 2026-11-16)."
 }
