@@ -705,3 +705,64 @@ Not opened / not usable as a row:
 **AM1:** Published gate (after 0060) is support 4, oppose 5, neutral 12 (5 ≤ 2×4, passes). Adding the two new oppose rows above (Sun Sentinel, Orlando Sentinel) would make it support 4, oppose 7 — 7 ≤ 2×4 = 8, still passes, but closer to the cap than before. Tier-4 `argument` on oppose would then hold four rows (FEA, LWV, Sun Sentinel, Orlando Sentinel), three of them bare or partial listings with no confirmed reasoning text; DeSantis, Rich Templin/Florida AFL-CIO and Fentrice Driskell remain reporting-only in their own words.
 
 **AM2:** Published gate (0040) is support 5, oppose 4 (4 ≤ 2×5, passes). Adding the same two new oppose rows would make it oppose 6 — 6 ≤ 2×5 = 10, comfortably passes. No new support-side row was found for AM2 this pass.
+
+## Weekly re-check, 2026-12-07
+
+**Context the founder should see first, outside this routine's rules:** Florida's
+general election was held November 3, 2026, and both measures this routine
+tracks have already failed. Per election-night and follow-up reporting
+(Ballotpedia, ClickOrlando, FLVoice News, Floridian Press — not opened as rows,
+cited here only for the election outcome, which is outside this document's
+scope of ballot-resource rows): **Amendment 1 failed**, drawing roughly 40% yes
+against the 60% threshold; **Amendment 2 failed** too, at an unofficial ~58.2%
+yes, about two points short of 60%. This weekly routine
+(`docs/superpowers/specs/2026-09-26-amendment-context-design.md`, founder call
+C5) exists to help voters weigh AM1 and AM2 **before** they vote. That purpose
+no longer applies now that the vote has happened — the founder should decide
+whether to keep this weekly cloud routine running at all, independent of
+whatever is found below.
+
+Every row below was opened directly (`curl -sL -A 'Mozilla/5.0 ...'`, confirmed
+against the source's own page metadata, not a secondhand report) and read in
+full.
+
+| # | URL | Loads | Publisher / author | Date | Format | kind | stance | Gives reasons? | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | https://x.com/RonDeSantis/status/2117784328721531189 | Yes (curl, HTTP 200; confirmed via the page's own `og:description` / `twitter:description` / `article:published_time` meta tags on x.com itself, independent of the news coverage that quoted it) | Gov. Ron DeSantis, own X account | 2026-11-04 (`article:published_time` 2026-11-04T01:01:45Z) | social post | argument | oppose | No — a post-result reaction naming the former House speaker, not a stated policy reason | "Amendment 1 — a testament to our failed former speaker of the House — is deservedly going down in flames. Good riddance." |
+
+Notes:
+- This closes the AM1 gap open since 2026-09-24 ("gap (b)"): every prior pass
+  found DeSantis's opposition only through news coverage of his social-media
+  posts, never his own page or post directly. This is his own post, fetched
+  and read directly from x.com.
+- It is a post-election statement, published the day after the vote — it
+  reacts to Amendment 1 having already failed rather than making a forward
+  case to voters. Flagging this plainly rather than treating it as equivalent
+  to his pre-election "foolish"/"already maxed out" remarks (still reporting-only
+  — no stable primary URL for that September 14 post was found this pass
+  either, consistent with every prior pass).
+- `source.type` would be `candidate_self` or `primary_doc` per the existing
+  schema; `kind` is `argument` per the same precedent already used for bare
+  FEA/LWV listings (a named person's own words stating a position, reasons or
+  not).
+
+**Gate picture, AM1:** current published gate (2026-10-21 founder-authorized
+publication) is support 4 / oppose 7 / neutral 12. Adding this row would make
+oppose 8: 8 ≤ 2×4 = 8 — passes exactly at the boundary, with zero headroom
+left. As always, this document proposes; no migration is applied here.
+
+**Gate picture, AM2:** unchanged; no new row found on either side this pass.
+
+### Groups and searches checked, nothing new found
+
+- Florida AFL-CIO (`flaflcio.org` press and legislative listings, re-fetched) — no post dated after 2026-06-16; no AM1 statement in Rich Templin's or the union's own words.
+- FEA voter toolkit (`feaweb.org/action-center/voter-toolkit/`, re-fetched) — page's own `dateModified` is 2026-11-10, but the Amendment 1 and Amendment 2 entries are unchanged: still bare "OPPOSED BY FEA" listings with no reasoning. The toolkit still carries the unrelated 2024 partisan-school-board "Vote NO on Amendment 1" flier flagged on 2026-09-26 and 2026-10-26; still not usable as AM1 reasoning.
+- League of Women Voters of Florida / Vote411 — no post-election statement located on either amendment, no new reasoning beyond the bare listing already filed.
+- Fentrice Driskell — no own-words statement located, before or after the vote, on Amendment 1.
+- Florida Policy Institute (site search) — no Amendment 1 or Amendment 2 material exists on the site at all, before or after the vote; its only 2026 ballot-measure content concerns Amendment 3.
+- Florida Farm Bureau, Florida Chamber of Commerce, Florida Realtors, Polk County Farm Bureau — no new Amendment 2 statement beyond the already-filed `yeson2/` page.
+- Citrus County Chronicle and Villages-News letters-to-the-editor pages — no new AM1 or AM2 letter found this pass.
+- Newspaper editorial boards (Sun Sentinel, Orlando Sentinel, Miami Herald, Palm Beach Post, Tampa Bay Times) — no new AM1 or AM2 editorial found beyond what is already filed (2026-11-02 and earlier).
+- County-level Democratic party and county-level AFL-CIO chapter pages (Palm Beach, Hillsborough, Broward, Miami-Dade) — no new content found beyond what is already filed.
+
+No change otherwise. One new row found and reported above.
