@@ -11,7 +11,10 @@ import { YourRaces } from "@/components/features/YourRaces";
 import { getCoveredDistricts, resolveZip } from "@/lib/resolve";
 import { districtOptions, parseRaceScope } from "@/lib/race-scope";
 
-export const metadata = { title: "Candidates — Know Your Vote" };
+export const metadata = {
+  title: "Candidates — Know Your Vote",
+  alternates: { canonical: "/candidates" },
+};
 
 type View = "browse" | "races" | "saved";
 

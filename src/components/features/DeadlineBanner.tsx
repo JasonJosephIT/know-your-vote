@@ -1,4 +1,6 @@
-import { ACTIVE_ELECTION } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
+import { getElectionMode } from "@/lib/election-mode";
+import { isElectionSeason } from "@/lib/election";
 import { homeElectionEvents } from "@/lib/notifications/home-events";
 import { bannerLine, electionDayLine } from "@/lib/notifications/banner";
 import { keyDateStops } from "@/lib/notifications/key-dates";
@@ -39,7 +41,21 @@ export async function DeadlineBanner({
   remindersHref?: string;
   countyFips?: string;
 }) {
-  const allEvents = await homeElectionEvents();
+  const mode = await getElectionMode(new Date(), {
+    state: "FL",
+    countyFips: countyFips ?? null,
+  });
+  /* Mode gate (P0-02, spec rev3 §4.2): hidden in post-election and
+     off-season, whatever dates the table holds. Post-election lasts per
+     H19 until the contests are seated — not 30 days. */
+  if (!isElectionSeason(mode.mode)) return null;
+
+  /* Read the cycle the mode is actually serving (review F9): a second
+     cycle driving the season must not leave the banner dateless while its
+     own verified dates exist. */
+  const allEvents = await homeElectionEvents(
+    mode.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey
+  );
   const scope =
     countyFips && countiesWithOwnDates(allEvents).includes(countyFips)
       ? countyFips
@@ -115,7 +131,7 @@ export async function DeadlineBanner({
       {stops && <KeyDatesRail stops={stops} />}
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-primary">
         <a
-          href={`/api/calendar/${ACTIVE_ELECTION}.ics${scope ? `?county=${scope}` : ""}`}
+          href={`/api/calendar/${mode.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey}.ics${scope ? `?county=${scope}` : ""}`}
           className={link}
         >
           {/* The route answers with Content-Disposition: attachment, so

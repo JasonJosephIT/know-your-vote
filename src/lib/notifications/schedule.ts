@@ -225,3 +225,17 @@ export function bannerDates(
   if (!next && !electionDay) return null;
   return { next, electionDay };
 }
+
+/* The cron's no-event gate as a pure seam (P0-02 review F5): a logged
+   zero-send reason when the cycle holds no verified date today or ahead,
+   null when there is something to work with. Rehearsal must pass through
+   the same gate — a reason here blocks every send path, not just the
+   scheduled one. */
+export function noUpcomingReason(
+  events: ElectionEvent[],
+  today: string
+): string | null {
+  return events.some((e) => e.event_date >= today)
+    ? null
+    : `no upcoming verified event after ${today}`;
+}

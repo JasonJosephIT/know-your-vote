@@ -30,7 +30,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { loadEnvLocal } from "./env-local.ts";
 import { isAllowedByRobots } from "../src/lib/candidate-site.ts";
 import { COVERED_COUNTIES, coveredCounty } from "../src/lib/counties.ts";
-import { ACTIVE_ELECTION, ACTIVE_ELECTION_KIND } from "../src/lib/election.ts";
+import { SERVED_ARCHIVE_CYCLE } from "../src/lib/election-registry.ts";
 import { loadBallotRoster, USER_AGENT, type BallotRosterCandidate } from "../src/lib/news-intake.ts";
 import {
   GOVERNOR_RACE_ID,
@@ -119,10 +119,10 @@ async function events(db: SupabaseClient): Promise<(ElectionEventRow & { verifie
   const { data, error } = await db
     .from("election_event")
     .select("election, event_type, county_fips, event_date, details_url, verified_by")
-    .eq("election", ACTIVE_ELECTION);
+    .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey);
   if (error) die(`could not read election_event: ${error.message}`);
   const rows = (data ?? []) as (ElectionEventRow & { verified_by: string | null })[];
-  if (rows.length === 0) die(`no ${ACTIVE_ELECTION} election_event rows`);
+  if (rows.length === 0) die(`no ${SERVED_ARCHIVE_CYCLE.cycleKey} election_event rows`);
   return rows
     .map((r) => ({
       election: r.election,
@@ -142,7 +142,8 @@ async function raceRows(db: SupabaseClient): Promise<{ county: CountyRace[]; doe
   const raceRead = await db
     .from("race")
     .select("race_id, office, level, district, candidate_ids")
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+    .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .in("level", ["county", "federal", "state"]);
   if (raceRead.error) die(`could not read races: ${raceRead.error.message}`);
   const races = (raceRead.data ?? []) as {
@@ -419,7 +420,7 @@ if (command === "context") {
   const published = people.filter((c) => c.publication === "published").length;
   log(
     `context: ${people.length} ballot candidate(s) (${published} in published races, ${people.length - published} in listed), ` +
-      `${dates.length} ${ACTIVE_ELECTION} date(s) on ${pages.length} page(s); running mates ${out.running_mates}`,
+      `${dates.length} ${SERVED_ARCHIVE_CYCLE.cycleKey} date(s) on ${pages.length} page(s); running mates ${out.running_mates}`,
   );
   console.log(JSON.stringify(out, null, 1));
 } else if (command === "sites") {

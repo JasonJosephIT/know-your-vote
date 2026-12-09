@@ -22,6 +22,7 @@ import {
   easternToday,
   eventsForCounty,
   nextReminder,
+  noUpcomingReason,
 } from "@/lib/notifications/schedule";
 import {
   rehearsalSubscription,
@@ -129,6 +130,22 @@ async function run(request: NextRequest) {
      from this request: Vercel Cron can reach the route on the deployment's
      own *.vercel.app address rather than knowyour.vote. */
 
+  /* NO-EVENT GATE (P0-02, spec rev3 §4.2): when the cycle holds no
+     verified date today or ahead, this is a logged zero-send — before the
+     rehearsal branch, so a rehearsal POST cannot bypass it. No send
+     claims, no cohort expansion, no send. Existing subscribers are
+     untouched. */
+  const reason = noUpcomingReason(events, today);
+  if (reason) {
+    console.log(`send-reminders: zero-send — ${reason}`);
+    return NextResponse.json({
+      due: 0,
+      sent: [],
+      skipped: [],
+      reason,
+    });
+  }
+
   /* ---- REHEARSAL (launch handoff §2.2) ---------------------------------
      Only for a POST whose JSON body names an address. Vercel Cron sends a
      bare GET, so the scheduled run cannot enter this branch. To remove the
@@ -146,7 +163,9 @@ async function run(request: NextRequest) {
 
   const due = dueRemindersByScope(events, today);
   if (due.length === 0) {
-    return NextResponse.json({ due: 0, sent: [], skipped: [] });
+    const reason = `no reminder rule is due on ${today}`;
+    console.log(`send-reminders: zero-send — ${reason}`);
+    return NextResponse.json({ due: 0, sent: [], skipped: [], reason });
   }
 
   /* The cohort is read once, before anything is claimed, so a failed read

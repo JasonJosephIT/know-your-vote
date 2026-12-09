@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 /* The ladder and the symmetry rule, in their own module so the verify script
    can run them without next/cache. */
 import { compareResources, sidesBalanced } from "@/lib/measure-ladder";
@@ -82,7 +82,7 @@ async function fetchMeasureBrief(
     .from("ballot_measure")
     .select("*")
     .eq("measure_id", measureId)
-    .eq("election", ACTIVE_ELECTION)
+    .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey)
     .maybeSingle<BallotMeasure>();
   if (!measure) return null;
 
@@ -152,7 +152,7 @@ async function fetchMeasureListing(
     .from("ballot_measure")
     .select("*, measure_publication(status)")
     .eq("measure_id", measureId)
-    .eq("election", ACTIVE_ELECTION)
+    .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey)
     .maybeSingle<MeasureWithPublication>();
   if (!data) return null;
 
@@ -201,7 +201,7 @@ async function fetchActiveMeasures(): Promise<ActiveMeasure[]> {
   const { data } = await supabase
     .from("ballot_measure")
     .select("*, measure_publication(status)")
-    .eq("election", ACTIVE_ELECTION)
+    .eq("election", SERVED_ARCHIVE_CYCLE.cycleKey)
     .order("display_order");
   /* RLS already hides every measure without a listed or published row; a
      row whose status still fails the re-check is dropped, not shown. */
@@ -217,7 +217,7 @@ async function fetchActiveMeasures(): Promise<ActiveMeasure[]> {
 export function getActiveMeasures() {
   return unstable_cache(
     fetchActiveMeasures,
-    ["active-measures", ACTIVE_ELECTION],
+    ["active-measures", SERVED_ARCHIVE_CYCLE.cycleKey],
     {
       revalidate: 3600,
       tags: ["measures"],

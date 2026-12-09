@@ -2,7 +2,7 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
 import type { ProfileAudit } from "@/types/schema";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { CATEGORIES, SUB_ISSUES } from "@/lib/news-issues";
 import { COVERED_COUNTIES } from "@/lib/counties";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -11,7 +11,10 @@ import { SHOW_INCUMBENT_CHIP } from "@/lib/incumbency";
 import { Art } from "@/components/brand/Art";
 
 export const revalidate = 3600;
-export const metadata = { title: "How we stay fair — Know Your Vote" };
+export const metadata = {
+  title: "How we stay fair — Know Your Vote",
+  alternates: { canonical: "/methodology" },
+};
 
 /* REWRITTEN 2026-10-04 (launch handoff §1, founder decision 1: approve the
    methodology rewrite — RECOMMENDED, pending founder confirmation).
@@ -201,7 +204,8 @@ const getScrutinyCounts = unstable_cache(
         supabase
           .from("race")
           .select("race_id, office, level, district, candidate_ids")
-          .eq("election", ACTIVE_ELECTION_KIND),
+          .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds),
         supabase
           .from("profile")
           .select("candidate_id, race_id, audit, candidate(legal_name, party)"),

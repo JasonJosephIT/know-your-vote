@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAnonServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 
 /* Scope reference lists for the Submit forms' race/candidate/metro selects
    (handoff A3 §A). The operator attaches a manual submission to a race,
@@ -39,7 +39,8 @@ export async function getScopeRefs(): Promise<{
     client
       .from("race")
       .select("race_id, office, district")
-      .eq("election", ACTIVE_ELECTION_KIND)
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
       .order("office"),
     client.from("candidate").select("candidate_id, legal_name").order("legal_name"),
   ]);

@@ -8,6 +8,9 @@ import {
   remindersPaused,
 } from "@/lib/notifications/config";
 import { verifiedElectionEvents } from "@/lib/notifications/election-events";
+import { getElectionMode } from "@/lib/election-mode";
+import { isElectionSeason } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { easternToday, eventsForCounty } from "@/lib/notifications/schedule";
 import { welcomeEmail } from "@/lib/notifications/templates";
 import {
@@ -68,6 +71,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+
   let parsed;
   try {
     parsed = body.safeParse(await request.json());
@@ -91,6 +95,29 @@ export async function POST(request: NextRequest) {
   const email = parsed.data.email.trim().toLowerCase();
 
   const resolved = await resolveZip(zip);
+
+  /* Mode gate (P0-02, spec rev3 §4.2; review F6): outside
+     pre-election/election-window there is no enrollment promise and no
+     welcome send. Scoped to the resolved county (spec §4.1: county rows
+     override statewide; unknown county reads statewide only) and placed
+     before any storage or send — saved subscribers are untouched, this
+     only stops NEW signups. Response shape is stable (`available: false`,
+     `reason: "out-of-season"`). */
+  const season = await getElectionMode(new Date(), {
+    state: "FL",
+    countyFips: resolved.countyFips ?? null,
+  });
+  if (!isElectionSeason(season.mode)) {
+    return NextResponse.json(
+      {
+        error: "Election reminders aren't available right now.",
+        available: false,
+        reason: "out-of-season",
+      },
+      { status: 409 }
+    );
+  }
+
   if (!resolved.inCoverage || !resolved.county) {
     return NextResponse.json(
       {
@@ -162,8 +189,14 @@ export async function POST(request: NextRequest) {
      given Florida day, live in welcomeEmail (src/lib/notifications/
      templates.ts), where scripts/verify-reminder-schedule.ts renders it for
      every day of the run-up. */
+  /* The cycle these dates come from is the one the mode gate just
+     approved (review F2). SERVED_ARCHIVE_CYCLE is only the explicit
+     historical fallback, never an assumed-active election. */
   const events = eventsForCounty(
-    await verifiedElectionEvents(service, "general_2026"),
+    await verifiedElectionEvents(
+      service,
+      season.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey
+    ),
     resolved.countyFips ?? null
   );
   const message = welcomeEmail({

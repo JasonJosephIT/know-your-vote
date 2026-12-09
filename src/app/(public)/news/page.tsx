@@ -10,7 +10,10 @@ import {
 import { COVERED_COUNTIES } from "@/lib/resolve";
 import { Art } from "@/components/brand/Art";
 
-export const metadata = { title: "Electoral news — Know Your Vote" };
+export const metadata = {
+  title: "Electoral news — Know Your Vote",
+  alternates: { canonical: "/news" },
+};
 
 /* County filter — candidate-news-PRD.md §7 (task C9).
 

@@ -735,9 +735,9 @@ check(
 );
 const home = source("src/app/(public)/page.tsx");
 check(
-  "home page renders the signup card only behind reminderPromotionLive()",
+  "home page renders the signup card only behind reminderPromotionLive() and the election season",
   /reminderPromotionLive\(\)/.test(home) &&
-    /\{promoteReminders &&\s*\(?\s*<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>\s*\)?\s*\}/.test(home)
+    /\{promoteReminders && electionSeason &&\s*\(?\s*<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>\s*\)?\s*\}/.test(home)
 );
 const votingInfo = source("src/components/features/VotingInfo.tsx");
 check(
@@ -932,7 +932,7 @@ check(
 );
 check(
   "the signup route gives welcomeEmail the voter's county's dates",
-  /eventsForCounty\(\s*await verifiedElectionEvents\(service, "general_2026"\),\s*resolved\.countyFips \?\? null\s*\)/.test(votingInfoRoute)
+  /eventsForCounty\(\s*await verifiedElectionEvents\(\s*service,\s*season\.event\?\.cycleKey \?\? SERVED_ARCHIVE_CYCLE\.cycleKey,?\s*\),\s*resolved\.countyFips \?\? null\s*\)/.test(votingInfoRoute)
 );
 
 /* Banner, for a visitor whose saved district is in Miami-Dade. */
@@ -997,7 +997,7 @@ check(
   "the home reminder card's calendar link carries the saved county, like the banner's",
   /<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>/.test(home) &&
     /countyFips=\{countyFips\}/.test(source("src/components/features/ReminderSignupCta.tsx")) &&
-    /general_2026\.ics\$\{countyFips \? `\?county=\$\{countyFips\}` : ""\}/.test(votingInfo)
+    /\$\{SERVED_ARCHIVE_CYCLE\.cycleKey\}\.ics\$\{countyFips \? `\?county=\$\{countyFips\}` : ""\}/.test(votingInfo)
 );
 check(
   "a reminder due to no one is reported in the digest, and pacing spans the whole run",

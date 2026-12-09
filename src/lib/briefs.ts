@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import type { NewsSource } from "@/lib/news-labels";
 import { RECENT_WINDOW_DAYS } from "@/lib/neutrality";
 import { isUnopposedContest, isDecidedInPrimary } from "@/lib/unopposed";
@@ -121,7 +121,8 @@ async function fetchRaceBrief(raceId: string): Promise<RaceBrief | null> {
     .from("race")
     .select("*")
     .eq("race_id", raceId)
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .maybeSingle<Race>();
   if (!race) return null;
 

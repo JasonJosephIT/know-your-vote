@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUDGETS, TASK_AGENTS, type TaskRun } from "../src/lib/agent-budget.ts";
+import { SERVED_ARCHIVE_CYCLE } from "../src/lib/election-registry.ts";
 import type { ElectionEvent } from "../src/lib/notifications/election-events.ts";
 import {
   COVERAGE_MIN,
@@ -83,10 +84,9 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
 /* ---- constants agree with the files they copy -------------------------- */
 
 {
-  const election = read("src/lib/election.ts");
-  check("ELECTION is src/lib/election.ts's ACTIVE_ELECTION", election.includes(`export const ACTIVE_ELECTION = "${ELECTION}" as const;`));
-  check("ELECTION_KIND is src/lib/election.ts's ACTIVE_ELECTION_KIND",
-    election.includes(`export const ACTIVE_ELECTION_KIND: ElectionKind = "${ELECTION_KIND}";`));
+  check("ELECTION is the archive registry's served cycle key", ELECTION === SERVED_ARCHIVE_CYCLE.cycleKey);
+  check("ELECTION_KIND is the archive registry's served election kind",
+    ELECTION_KIND === SERVED_ARCHIVE_CYCLE.electionKind);
   for (const [task, agent] of Object.entries(TASK_AGENTS)) {
     check(`the digest reads ${task} as ${agent}, as the watchdog does`,
       DIGEST_AGENTS.some((a) => a.agent === agent && a.task === task) && DIGEST_TASKS[task] === agent);

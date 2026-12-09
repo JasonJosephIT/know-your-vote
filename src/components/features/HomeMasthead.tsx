@@ -1,5 +1,6 @@
 import { LedgeArt } from "@/components/brand/Ledge";
-import { ACTIVE_ELECTION_LABEL } from "@/lib/election";
+import { getArchiveCycle, SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
+import { getElectionMode } from "@/lib/election-mode";
 import { homeElectionEvents } from "@/lib/notifications/home-events";
 import {
   mastheadDate,
@@ -36,7 +37,15 @@ import { easternToday } from "@/lib/notifications/schedule";
      fixed nav (z-40), which paints over it when the page scrolls. */
 export async function HomeMasthead() {
   const today = easternToday();
-  const events = await homeElectionEvents();
+  /* The cycle the mode is serving (review R2): the masthead's dates and
+     name must be the same cycle the banner's dates come from, not the
+     served default when a second cycle drives the season. */
+  const mode = await getElectionMode(new Date(), { state: "FL", countyFips: null });
+  const cycleKey = mode.event?.cycleKey ?? SERVED_ARCHIVE_CYCLE.cycleKey;
+  const events = await homeElectionEvents(cycleKey);
+  const cycleLabel =
+    (mode.event && getArchiveCycle(mode.event.cycleKey)?.label) ??
+    SERVED_ARCHIVE_CYCLE.label;
   const electionDay = events.find(
     (e) => e.event_type === "election_day" && !e.county_fips
   );
@@ -50,7 +59,7 @@ export async function HomeMasthead() {
         <p className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center gap-x-3 gap-y-0.5 px-5 py-2 text-caption">
           <span className="font-semibold">{mastheadDate(today)}</span>
           <Divider />
-          <span className="hidden sm:inline">{ACTIVE_ELECTION_LABEL}</span>
+          <span className="hidden sm:inline">{cycleLabel}</span>
           {showElection && (
             <>
               <Divider />

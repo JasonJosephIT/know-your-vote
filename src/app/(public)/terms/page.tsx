@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Art } from "@/components/brand/Art";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
-export const metadata = { title: "Terms of use — Know Your Vote" };
+export const metadata = {
+  title: "Terms of use — Know Your Vote",
+  alternates: { canonical: "/terms" },
+};
 
 /* AWAITING FOUNDER (and ideally legal) REVIEW. Launch handoff §1, founder
    decision 1 ("decide on a terms page"): RECOMMENDED, pending founder

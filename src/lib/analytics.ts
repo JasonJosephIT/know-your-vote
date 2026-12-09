@@ -26,7 +26,38 @@ export type AnalyticsEvent =
      accepted. Neither carries props: never the score, the email or the
      county. */
   | "civics_done"
-  | "updates_signed_up";
+  | "updates_signed_up"
+  /* updates_signed_up (the /civics signup) and digest_signup below may name
+     the same act once the weekly digest ships; digest_signup stays unfired
+     until the founder decides (orange-phase-1 README, F7). */
+  /* Civic-habit events (P0-04, spec rev3 §4.2). Defined here so the names
+     are typed and stable; most are intentionally UNFIRED until their pe1/pe2
+     surfaces ship. Never invent telemetry for an unfired name. */
+  | "return_visit_7d"
+  | "return_visit_30d"
+  | "officials_viewed"
+  | "this_week_viewed"
+  | "digest_signup"
+  | "digest_opened"
+  | "civic_card_shared"
+  | "take_part_clicked";
+
+/* The civic-habit set, in one list so scripts/verify-civic-metrics.ts can
+   prove the names and docs/post-election-metrics.md agree. Aggregate only:
+   no address, email, ZIP, raw URL, person identity or persistent device id
+   in any property (PRD §12, spec rev3 §4.2). Return-visit names fire only
+   from an existing privacy-preserving mechanism — there is none today, so
+   they stay unmeasured rather than being tracked (see the metrics doc). */
+export const CIVIC_HABIT_EVENTS = [
+  "return_visit_7d",
+  "return_visit_30d",
+  "officials_viewed",
+  "this_week_viewed",
+  "digest_signup",
+  "digest_opened",
+  "civic_card_shared",
+  "take_part_clicked",
+] as const satisfies readonly AnalyticsEvent[];
 
 type PlausibleFn = ((
   event: string,

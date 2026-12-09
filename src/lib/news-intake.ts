@@ -37,7 +37,7 @@ import {
 } from "./news-sweep.ts";
 import { matchArticle, type RosterCandidate } from "./news-match.ts";
 import { countyForRaceDistrict } from "./counties.ts";
-import { ACTIVE_ELECTION_KIND } from "./election.ts";
+import { SERVED_ARCHIVE_CYCLE } from "./election-registry.ts";
 import {
   dedupeKey,
   domainFromSourceId,
@@ -410,7 +410,8 @@ export async function loadBallotRoster(db: SupabaseClient): Promise<BallotRoster
   const raceRead = await db
     .from("race")
     .select("race_id, office, level, district, candidate_ids")
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+    .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .in("race_id", publication.map((p) => p.race_id));
   if (raceRead.error) throw new Error(`could not read race: ${raceRead.error.message}`);
   const races = (raceRead.data ?? []) as BallotRaceRow[];

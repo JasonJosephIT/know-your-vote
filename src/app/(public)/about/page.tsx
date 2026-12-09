@@ -5,7 +5,10 @@ import { DONATE_URL } from "@/components/features/SitePrompts";
 import { Art } from "@/components/brand/Art";
 import { LedgeArt } from "@/components/brand/Ledge";
 
-export const metadata = { title: "About — Know Your Vote" };
+export const metadata = {
+  title: "About — Know Your Vote",
+  alternates: { canonical: "/about" },
+};
 
 /* Named from the coverage list itself, so adding a county can't leave this
    page describing a different map than the one the site serves. */

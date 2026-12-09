@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { privacyDeployment } from "../deployment";
 
-export const metadata = { title: "How privacy works — Know Your Vote" };
+export const metadata = {
+  title: "How privacy works — Know Your Vote",
+  alternates: { canonical: "/privacy/how-it-works" },
+};
 
 /* The detail behind /privacy (founder, 2026-10-13). /privacy states each
    point in a sentence or two and links to a section here by its id, so the
@@ -275,7 +279,7 @@ export default function PrivacyHowItWorksPage() {
           its official source before anything sends, and every email carries the
           same unsubscribe link. Our send records store counts, never addresses.
           Prefer zero email? The same dates are available as a{" "}
-          <a href="/api/calendar/general_2026.ics" className={link}>
+          <a href={`/api/calendar/${SERVED_ARCHIVE_CYCLE.cycleKey}.ics`} className={link}>
             calendar file
           </a>{" "}
           that never touches our servers again after download.

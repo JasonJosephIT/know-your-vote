@@ -49,6 +49,7 @@ import { createAnonServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Where the news comes from — Know Your Vote",
+  alternates: { canonical: "/news/outlet" },
   description:
     "The newsrooms on Know Your Vote's list for Florida election coverage, " +
     "which of them are cleared to be read, and how each one's political lean is disclosed.",

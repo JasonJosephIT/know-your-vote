@@ -55,7 +55,7 @@ import {
   STATEWIDE_NOT_LOADED,
 } from "../src/lib/coverage.ts";
 import { COVERED_COUNTIES } from "../src/lib/counties.ts";
-import { ACTIVE_ELECTION_KIND } from "../src/lib/election.ts";
+import { SERVED_ARCHIVE_CYCLE } from "../src/lib/election-registry.ts";
 import { RETIRED_DISTRICT_PAIRS } from "../src/lib/uncovered-zip-parts.ts";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -211,7 +211,8 @@ function base() {
   return anon
     .from("race")
     .select("race_id, office, level, district, candidate_ids")
-    .eq("election", ACTIVE_ELECTION_KIND);
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+    .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds);
 }
 
 /* Every block range, in pages, as resolve.ts reads them: PostgREST caps a

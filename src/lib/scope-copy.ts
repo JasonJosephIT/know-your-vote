@@ -84,3 +84,107 @@ export function locationFieldCopy(addressEnabled: boolean): {
         label: "Your congressional district",
       };
 }
+
+/* ---- post-election interim home notice (P0-03, spec rev3 §4.2) ---------
+
+   The home page still says "your ballot"; until the pe1 hub replaces it,
+   post-election mode shows this short neutral notice at the top and
+   labels the ballot sections as archive. No claim about who won (H18/H16:
+   no winner language before certification, and even then this notice
+   names nobody). Countdown copy follows spec rev3 §4.1 exactly: it says
+   SCHEDULED with source, date and AS-OF, never "certified" or
+   "winner-elect"; actual evidence gets its own line with the jurisdiction
+   named (review F4). */
+
+/** The heading names the cycle the mode is about (review F7) — never an
+    assumed-active election. */
+export function postElectionHeading(cycleLabel: string | null): string {
+  return cycleLabel ? `The ${cycleLabel} is over.` : "This election is over.";
+}
+export const POST_ELECTION_THANKS = "Thanks for using Know Your Vote.";
+export const POST_ELECTION_RESULTS =
+  "Certified results are coming. We will show them with the source and the date they were certified \u2014 not before.";
+export const POST_ELECTION_NEXT =
+  "Next up: officials \u2014 who represents you \u2014 and This Week updates.";
+
+/** The ballot sections' archive tag, from the served cycle's label
+    (review F7). */
+export function archiveLabel(cycleLabel: string): string {
+  return `Archive: ${cycleLabel}`;
+}
+
+/** Day number of an ISO date, for whole-day countdown math. */
+function dayNumber(isoDate: string): number {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+function prettyDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function prettyTimestamp(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function sourceNote(sourceUrl: string | null, retrievedAt: string | null): string {
+  if (!sourceUrl) return "";
+  return ` Source: ${sourceUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}${
+    retrievedAt ? `, read ${prettyTimestamp(retrievedAt)}` : ""
+  }.`;
+}
+
+type CertDate = {
+  date: string | null;
+  status: string;
+  sourceUrl: string | null;
+  retrievedAt: string | null;
+};
+
+/** The countdown line for one obligation (spec rev3 §4.1, review F3/F4):
+    SCHEDULED only, scoped to its jurisdiction, with the date it counts
+    from (as-of) spelled out. An elapsed schedule says exactly that and
+    never upgrades itself to "certified". Actual evidence never appears
+    here — see certificationAchievedLine. */
+export function certificationCountdown(
+  cert: CertDate | null,
+  asOfLocalDate: string,
+  jurisdictionLabel: string
+): string | null {
+  if (!cert?.date || cert.status !== "scheduled") return null;
+  const asOf = ` (as of ${prettyDate(asOfLocalDate)})`;
+  const days = dayNumber(cert.date) - dayNumber(asOfLocalDate);
+  const source = sourceNote(cert.sourceUrl, cert.retrievedAt);
+  if (days > 0) {
+    return `${jurisdictionLabel}: scheduled certification in ${days} day${days === 1 ? "" : "s"} \u2014 ${prettyDate(cert.date)}${asOf}.${source}`;
+  }
+  return `${jurisdictionLabel}: scheduled certification date passed; confirmation not yet verified. It was ${prettyDate(cert.date)}${asOf}.${source}`;
+}
+
+/** Actual, reviewed certification evidence — its own line, jurisdiction
+    named, never blended into the countdown (review F4). */
+export function certificationAchievedLine(
+  cert: CertDate | null,
+  jurisdictionLabel: string
+): string | null {
+  if (!cert?.date || cert.status !== "actual") return null;
+  return `${jurisdictionLabel}: certified on ${prettyDate(cert.date)}.${sourceNote(cert.sourceUrl, cert.retrievedAt)}`;
+}
+
+/** Said plainly when an obligation has no verified schedule at all
+    (spec rev3 §4.1: "Missing schedule data gives unknown dates and no
+    countdown"). */
+export function certificationUnknownLine(jurisdictionLabel: string): string {
+  return `${jurisdictionLabel}: certification date not yet verified.`;
+}

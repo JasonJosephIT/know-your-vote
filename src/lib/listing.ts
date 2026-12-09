@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createAnonServerClient } from "@/lib/supabase/server";
-import { ACTIVE_ELECTION_KIND } from "@/lib/election";
+import { SERVED_ARCHIVE_CYCLE } from "@/lib/election-registry";
 import { orderCandidates } from "@/lib/ballot-order";
 import { isUnopposedContest, isDecidedInPrimary } from "@/lib/unopposed";
 import type { PublicationStatus } from "@/types/app";
@@ -73,7 +73,12 @@ async function fetchRaceListing(raceId: string): Promise<RaceListing | null> {
       .from("race")
       .select("*")
       .eq("race_id", raceId)
-      .eq("election", ACTIVE_ELECTION_KIND)
+      .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      /* Membership as well as kind (P0-01 review F1, spec rev3 §4.1):
+         raceId is a URL parameter here, not an upstream-filtered id — the
+         reviewed cycle's membership is what stops a second 'general'
+         cycle's row rendering through this route. */
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
       .maybeSingle<Race>(),
     supabase
       .from("race_publication")
@@ -183,7 +188,8 @@ async function fetchCandidateListing(
     .from("race")
     .select("race_id")
     .contains("candidate_ids", [candidateId])
-    .eq("election", ACTIVE_ELECTION_KIND)
+    .eq("election", SERVED_ARCHIVE_CYCLE.electionKind)
+      .in("race_id", SERVED_ARCHIVE_CYCLE.raceIds)
     .limit(1)
     .maybeSingle<{ race_id: string }>();
   if (!race) return null;
