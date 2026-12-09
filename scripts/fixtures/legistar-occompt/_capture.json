@@ -1,0 +1,39 @@
+{
+ "captured": "one read-only GET per file, 1s apart",
+ "entries": [
+  {
+   "file": "bodies.json",
+   "url": "https://webapi.legistar.com/v1/occompt/bodies",
+   "http_status": 200,
+   "retrieved_at": "2026-11-12T21:36:01Z",
+   "content_sha256": "f2855b2495cd315fddd9b2be170317bad2fe9417ab7c63d6a88280e134d6b3de",
+   "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)",
+   "note": "Raw capture with 4 staff contact fields removed before commit (BodyContactNameId, BodyContactFullName, BodyContactPhone, BodyContactEmail) \u2014 repo convention keeps personal contact data out of fixtures. Fields the adapter uses (BodyId, BodyName) are untouched. retrieved_at is the fetch time (curl -w ran 2026-11-12T21:36:01Z); the file mtime is later because of that sanitization."
+  },
+  {
+   "file": "events.json",
+   "url": "https://webapi.legistar.com/v1/occompt/events?$filter=EventDate ge datetime'2026-11-01' and EventDate lt datetime'2026-11-20'&$orderby=EventDate&$top=8",
+   "http_status": 200,
+   "retrieved_at": "2026-11-12T21:36:02Z",
+   "content_sha256": "f10c1f8a4e5bcd3613a717d70f9e474852cc1c0cef2b708d344e860d99d49f52",
+   "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)"
+  },
+  {
+   "file": "eventitems-1806.json",
+   "url": "https://webapi.legistar.com/v1/occompt/events/1806/eventitems",
+   "http_status": 200,
+   "retrieved_at": "2026-11-12T21:36:42Z",
+   "content_sha256": "5faad6112228af187b38c82dd052edfd5574c68776b501da4bbb3221e476592d",
+   "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)"
+  },
+  {
+   "file": "votes-49152.json",
+   "url": "https://webapi.legistar.com/v1/occompt/eventitems/49152/votes",
+   "http_status": 200,
+   "retrieved_at": "2026-11-12T21:36:44Z",
+   "content_sha256": "14cf70abb53499747d2ad6921d10f7d3ab922898eaab8e788d97cdc0a21c6c2d",
+   "user_agent": "KnowYourVote-statewide-fixtures/1.0 (+https://knowyour.vote)",
+   "note": "The observed mismatch case: rows returned for URL id 49152 are tagged VoteEventItemId 49277 (orange-sources.md \u00a71, 2026-11-12)."
+  }
+ ]
+}

@@ -1,24 +1,57 @@
 ---
 status: active
-progress: 65/71 roadmap tasks; 36 of 53 race briefs published
-next_date: 2026-11-03
-updated: 2026-11-06
+progress: Statewide phase 1 week 1 — items 1–5 done (decisions, 0063 reconciled, Orange source registry, schema spec + 8 tickets, two dry-run adapters with fixtures); founder asks + go-ahead next
+next_date: 2026-11-19
+updated: 2026-11-16
 ---
 ## Now
-Live at knowyour.vote ahead of the 2026-11-03 general election. Latest merges (2026-10-15): candidate photos on browse cards, twice-daily news sweep. Working tree has uncommitted Output Engine character/setting edits under docs/general-election/google-ads-research.
+Statewide Florida plan, phase 1 "Orange County perfected", week 1 (Nov 13–19) on branch ao/know-your-vote-49/statewide-w1 (base ao/receive-final-phase/p1-13-nav 0f3a2ba, which already contains pe1-bcd f910ee2 and migration 0063). Local commits only: no push, PR, deploy or DB writes.
 
-Phase 1 Packet B/C/D in progress on base ao/receive-the-know/pe0-packet-a (9ba7dda): 0063 officials migration, H12 rule module, 74-seat seed, officials loaders — gates green (verify-all 104 passed/0 failed). FL legislators, House-county coverage and term dates remain honest unresolved gaps.
+Item 5 (from ao/know-your-vote-50/item5-adapters, commits 621bd29, eb00dae; fast-forwarded into this branch, permit rule updated to @2 on 2026-11-16): Legistar meetings adapter (votes keyed on the returned VoteEventItemId — fixture-tested 49152→49277) and Orlando permits adapter (ten allowlisted fields incl. plan_review_type; rule @2, $500,000+; personal/contact fields dropped and tested), typed records + evidence block, dry-run with the write path unimplemented. Week-1 gate green: typecheck clean, lint 0 errors, verify 121 passed / 0 failed / 3 skipped.
+
+Phase 1 officials work (0063 officials migration, H12 rule module, 74-seat seed, loaders, election-mode switch) is on that base, unmerged. FL legislators, House-county coverage and term dates remain honest unresolved gaps.
 
 ## Next
-1. Finish publishing remaining race briefs (TASK-066; 36 of 53 done at 2026-10-04, current count unknown, please fill in).
-2. Decide on TASK-060 (statewide ZIP coverage; roadmap recommends cutting for Nov 3).
-3. Open Phase 5 tasks TASK-053 to TASK-056.
+1. Founder: send the three drafted human asks (AO artifact know-your-vote-49/human-asks-emails.md).
+2. Founder go-ahead to merge 0063 + mode switch to main; schema tickets (docs/post-election/statewide-schema/issues/) are blocked on it. Item-5 branches merge with it.
+3. Week 2: notices adapter (links-only until Florida Press Service answers), source-health monitor + failure drill, digest 0, founder audit, baseline scorecard (Nov 26).
 
 ## Decisions
+- 2026-11-16 — orlando.gov "no commercial use" clause is not a blocker: Know Your Vote is a non-profit (founder). Orlando events may be read under the existing robots rules.
+- 2026-11-16 — Orlando permits also fetch `plan_review_type` (ten allowlisted fields) so 'commercial' can match; it is a review category, not personal data (founder).
+- 2026-11-16 — Permit selection rule `orlando-new-build-demo-commercial@2`: new build, demolition or commercial (matched on application_type, worktype or plan_review_type) with estimated cost $500,000 and up, inclusive (founder). Replaces the provisional @1 ($100,000 floor, never a founder decision).
+- 2026-11-12 — Week-1 gate (`npm run typecheck && npm run lint && npm run verify`) failed on lint at c661de5 before item 5; repaired in 621bd29 (DirectoryFilters `<a>` → `next/link`; eslint ignores gitignored `.mimocode/**` scaffolding) so the gate passes for every worker.
+- 2026-11-12 — Permits store commissioner district and neighbourhood only; no street address (founder). Owner, contractor and phone columns are dropped at ingest (decision 3).
+- 2026-11-12 — Founder approved all five statewide-plan decisions (plan: AO artifact know-your-vote-48/plan.md):
+  1. Gate for statewide = the ten Orange County pipeline criteria (plan A.5), held 4 consecutive weeks across notices, permits, local news, events and officials' records. This deliberately lifts H01.
+  2. Only Class 1 items (government records making no claim about a person) publish without the founder. Anything naming a person, any summary, and any neutrality call stays with the founder. Revisit after 200 audited items.
+  3. Carry government-action notices only (hearings, ordinances, zoning, budgets, bids), never private-party notices. Permits by one fixed published rule, with no personal names or phone numbers.
+  4. Lift H09 for Orange only: Orlando in full, the other 12 municipalities roster + meetings. Government-hosted events only.
+  5. Move scheduled jobs off the Mac to server-side schedules before any county beyond Orange (deterministic jobs on Vercel cron; repair agents as cloud routines).
 - 2026-11-06 — D03 12-month window approved (promoted to H12 in spec rev3).
 - 2026-11-06 — D07 amended to H19: post-election until winners take office, certification countdown, per-contest phases.
 - 2026-11-06 — H18 projected incoming officials: names only, labelled unofficial, with source/time.
 - 2026-11-06 — Workers base: origin/main 66e467e + cherry-pick a0d07e2 (STATUS.md).
+- 2026-10-31 — Who's my ___?: make both pairs (Jason).
+- 2026-10-31 — Who's my ___? (Jason): no voice consent needed (no version uses the politician's voice); make two voice versions, A ElevenLabs Voice Changer and B Seedance-generated sound (no real audio as reference), pick per pair; source label and AI disclaimer added by hand as small text.
+- 2026-10-31 — Who's my ___? voice plan (Jason): each politician's most-replayed moment of their most-viewed recent speech becomes the script; pitched up for timing, back to regular, then ElevenLabs Voice Changer into a designed animal voice. Same day: no audio cleanup (messy is fine); the shot is generated by Seedance 2.5 from the speech frame with the politician, signs and logos removed (image 1) plus our animal (image 2), other people generic. ≈140 Higgsfield credits for four ads at 720p; balance 5.08. Handoff: `docs/general-election/google-ads-research/output-engine/campaigns/whos-my-rep/scene/speech-clip-HANDOFF.md` (+ .html).
+- 2026-10-31 — Political Animal test run on Higgsfield, not NodeTool (Jason): Kling 3.0 Turbo, 720p, 5 s, 7.5 credits (Seedance 2.5 quoted 35+, over balance). Plus 3 Nano Banana 2 stills via OpenRouter ($0.20). Results: `Camgpains/Political Animal/generated/TEST-RESULTS.md`.
+- 2026-10-31 — ANI-08 and ANI-02 ship as r3 voice + music (Jason). Picked cuts and captions copied to `Camgpains/Know Your Ballot/generated/higgsfield/final-nov2-3/`. Run Nov 2–3 only. Post text and alt text drafted same day.
+- 2026-10-30 — ANI-08 voice = Quinn (ElevenLabs v4 via Higgsfield), with grain and quieter booms; same VO treatment added to ANI-02 (Jason). Music bed made as an option (11-generative.v8 §7).
+- 2026-10-30 — ANI-08 reworked to a bird's-eye view of stickers dropping onto pavement, with ElevenLabs VO (Jason).
+- 2026-10-30 — New message + hero "Heavy drop" (Jason): "Early voting ended, but you still have time to practice democracy. Know your vote. Know the facts. Know the candidates. Know your vote." Built as KYV-ANI-08 on Kling 4.0 (11-generative.v8, review), `generated/higgsfield/hero-slam/`. 30.7 Higgsfield credits left. Also asked: Kling mockups of the other campaign ideas (scope to confirm).
+- 2026-10-30 — KYV-ANI-02 (Booth legs bumper) back in scope, redone on Kling 4.0 (Jason); 11-generative.v7 in review, files in `generated/higgsfield/ani02/`. 97.25 Higgsfield credits left; 56.25 spent outside this session 04:01–06:02 UTC, source unknown.
+- 2026-10-30 — Know the Receipts v6 stills approved (Jason): SOC-01/03/04/05/07 + new alt text swapped into `generated/package/` (old set in `generated/package-v5-backup/`). Next ask: redo KYV-ANI-02 from scratch on latest Seedance (2.5, needs Pro plan) plus "the lines assets" (scope to confirm).
+- 2026-10-29 — Know the Receipts: redo all six final assets with Higgsfield (Jason). Done as 11-generative.v6 (status review): Recraft V4.1 vector art for SOC-01/03/04/05/07, Nano Banana 2 start frame + Kling 3.0 take for ANI-01 (Seedance 2.5 needs Pro plan). Type stays brand-file composited. 72 credits spent, 198 left.
+- 2026-10-25 — Know the Receipts generative v5 approved (Jason), uploads OK for all four cast; run started.
+- 2026-10-25 — Know the Receipts generative v4 approved (Jason): Kling run; V-B r2 is animation A's source take.
+- 2026-10-25 — Know the Receipts continuity v2 approved (Jason); X5 accepted: ANI-07 stays a heads-over-hedge view, not full figures.
+- 2026-10-25 — Know the Receipts camera v2 approved (Jason); O1 = re-run the s2L take from an edited start frame (tuft rounded, order cat/bunny/dog/bear, sign fixed), ~$2.85.
+- 2026-10-25 — Know the Receipts: spend cap raised to $30; KYV-ANI-07 built on the existing s2L take (four cast over a hedge).
+- 2026-10-25 — Know the Receipts safety v3 approved (Jason). Spend ledger already held the 12 ad-hoc Oct 22 jobs; actual total $17.14 of the $20 cap.
+- 2026-10-25 — Know the Receipts art v2 approved (Jason), L6–L9 as proposed: bear/bunny/cat plain trousers + bare paws (Ink, sage, harvest gold); bear's crown tuft reshaped round, not removed; line order cat, bunny, dog, bear; brick only as accents.
+- 2026-10-25 — Know the Receipts ads: polling-line still (KYV-SOC-08) and video (KYV-ANI-07) added; video uses the four cast characters, not generic people. Producer v3 and strategy v2 approved (Jason).
+- 2026-10-23 — Know the Receipts ads: no Claude-made art or audio ships; sound effects come from ElevenLabs via NodeTool.
 - 2026-10-14 — Address lookup uses Google instead of the Census geocoder.
 - 2026-10-14 — Voter copy aligned with the glossary (CONTEXT.md, ADR-002..005).
 - 2026-10-14 — Migration 0062 applied live (founder yes).
@@ -26,7 +59,16 @@ Phase 1 Packet B/C/D in progress on base ao/receive-the-know/pe0-packet-a (9ba7d
 - 2026-09-07 — Only stated positions ship for the 2026 general (quoted from candidate sites).
 
 ## Open items / waiting on
+- Statewide week 1 human asks drafted, not sent (AO artifact know-your-vote-49): Florida Press Service (index floridapublicnotices.com), Orange County Library (events API key), Orange County (notices website + calendar reuse). Founder to fill sender details and send.
+- Know the Receipts: ANI-01 v6 and ANI-02 v7 awaiting Jason's review; vertical ANI-02 is a crop (reframe = 63 credits); "lines assets" still unclear.
+- ANI-08 + ANI-02 (final-nov2-3/): post text and alt text drafted 2026-10-31 (`captions.md`, `alt-text.md`), awaiting founder approval. "Early voting ended" is true in every Florida county only from Mon 2026-11-02, so run Nov 2–3 only. 2.38 Higgsfield credits left.
+- Political Animal (`Camgpains/Political Animal/`, from PR #223, set up 2026-10-31): first video test and stills done 2026-10-31 (see TEST-RESULTS.md); next: pick an approach (Kling on the new watermark-free still, or green screen + our own feed). Higgsfield balance 5.08 credits. Objective and deliverables TBD.
+- Drive copies (2026-10-31): both campaign folders mirrored to My Drive/KnowYourVote/Campgain/ (KnowYourBallot, PoliticalAnimal) via Drive for desktop. Re-copy after changes; it is not a live link.
+- Who's my ___? speech-clip handoff awaiting disclaimer wording. Blocker: every ad links to knowyour.vote/civics, 404 on 2026-10-31 (PR #217 open, not merged). Rights note per clip and disclosure wording still block running.
+- Campaign mockups (Kling): need ~85 credits for three (have 30.7) and confirmation of which ideas: assumed Who's my ___?, Fee at Checkout, GRWM for Test Week (`docs/.../output-engine/campaigns/`).
 - Uncommitted work in tree (renamed/modified Output Engine character files).
+- Know the Receipts (`Camgpains/Know Your Ballot/`): generative v5 run paused at the stop rule: ANI-07 re-run failed colour check twice (red/pink facades, blue sky); SOC-08 edit r1 good but line order reversed. Waiting on founder. NodeTool "KYV SFX" workflow and fal key needed for ElevenLabs sound.
+- Higgsfield as a generator (2026-10-29): CLI `@higgsfield/cli` 1.2.2 signed in, workspace "Private" (starter, 270 credits); companion skills installed for Claude Code. Starter plan includes commercial use (higgsfield.ai pricing; ToS §4.4), so new generations clear C-10; the July trial-tier SVGs in SOC-05/07 stay unconfirmed. Higgsfield pricing pitches Starter for "short 720p clips"; 1080p access unconfirmed. Spend goes to Higgsfield credits, not `spend.jsonl`.
 - Election date 2026-11-03 is fixed; reminders send only on their exact day.
 
 ## Idea Shelf

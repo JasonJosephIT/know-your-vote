@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { COVERED_COUNTIES } from "@/lib/counties";
 
 /* State/county filters for the directory (P1-18). A plain GET form -- the
@@ -49,12 +51,12 @@ export function DirectoryFilters({
       >
         Apply filters
       </button>
-      <a
+      <Link
         href="/officials/directory"
         className="text-body-sm text-primary underline underline-offset-2"
       >
         Clear filter
-      </a>
+      </Link>
     </form>
   );
 }
