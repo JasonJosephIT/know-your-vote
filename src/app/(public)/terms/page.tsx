@@ -2,6 +2,10 @@ import Link from "next/link";
 import { Art } from "@/components/brand/Art";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Terms of use — Know Your Vote",
   alternates: { canonical: "/terms" },

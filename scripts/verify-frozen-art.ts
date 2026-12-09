@@ -40,6 +40,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const SHARED_BALLOT = "src/components/features/SharedBallot.tsx";
 const HOME = "src/app/(public)/page.tsx";
 const CANDIDATES = "src/app/(public)/candidates/page.tsx";
+const LANDING = "src/components/features/BallotLanding.tsx";
 const METHODOLOGY = "src/app/(public)/methodology/page.tsx";
 const DIVIDER = "src/components/brand/SectionDivider.tsx";
 const DESIGN = "docs/design.md";
@@ -182,32 +183,33 @@ mutation(
   seamProblems
 );
 
-/* Who passes seam: the home page, and only it. /candidates mounts the
+/* Who passes seam: the preserved ballot landing (P1-14 moved the ballot
+   body off the root to /ballot), and only it. /candidates mounts the
    same ballot for its statewide view and stays without art. */
-function mountProblems(home: string, candidates: string): string[] {
+function mountProblems(landing: string, candidates: string): string[] {
   const problems: string[] = [];
-  const homeMounts = flat(home).match(/<SharedBallot\b[^>]*\/>/g) ?? [];
-  if (homeMounts.join() !== "<SharedBallot seam />")
-    problems.push(`home mounts <SharedBallot seam /> once, found ${homeMounts.join(", ") || "none"}`);
+  const landingMounts = flat(landing).match(/<SharedBallot\b[^>]*\/>/g) ?? [];
+  if (landingMounts.join() !== "<SharedBallot seam />")
+    problems.push(`the ballot landing mounts <SharedBallot seam /> once, found ${landingMounts.join(", ") || "none"}`);
   const candidateMounts = flat(candidates).match(/<SharedBallot\b[^>]*\/>/g) ?? [];
   if (candidateMounts.join() !== "<SharedBallot />")
     problems.push(`/candidates mounts <SharedBallot /> with no seam, found ${candidateMounts.join(", ") || "none"}`);
   return problems;
 }
 
-const home = source(HOME);
+const landing = source(LANDING);
 const candidates = source(CANDIDATES);
-const mounts = mountProblems(home, candidates);
-check("only the home page passes seam; /candidates gets no wave", mounts.length === 0, mounts.join("; "));
+const mounts = mountProblems(landing, candidates);
+check("only the ballot landing passes seam; /candidates gets no wave", mounts.length === 0, mounts.join("; "));
 mutation(
   "seam passed on /candidates",
   candidates,
   [["<SharedBallot />", "<SharedBallot seam />"]],
-  (edited) => mountProblems(home, edited)
+  (edited) => mountProblems(landing, edited)
 );
 mutation(
-  "seam dropped from home",
-  home,
+  "seam dropped from the ballot landing",
+  landing,
   [["<SharedBallot seam />", "<SharedBallot />"]],
   (edited) => mountProblems(edited, candidates)
 );

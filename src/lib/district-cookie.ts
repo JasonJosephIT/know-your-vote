@@ -63,9 +63,13 @@ export function readDistrictCookie(): DistrictChoice | null {
   return parseDistrictCookie(districtCookieSnapshot());
 }
 
+/* "Forget" clears ALL saved civic location state (spec rev3 §5.1): the
+   county-only cookie goes with the district one. Both clear through the
+   DistrictChip, so one control is the whole undo. */
 export function clearDistrictCookie(): void {
   if (typeof document === "undefined") return;
   document.cookie = `${DISTRICT_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  document.cookie = `${COUNTY_COOKIE}=; path=/; max-age=0; samesite=lax`;
   notify();
 }
 
@@ -102,5 +106,73 @@ export function districtCookieSnapshot(): string {
 
 /** On the server nothing is known yet -- deliberately not "absent". */
 export function districtCookieServerSnapshot(): null {
+  return null;
+}
+
+/* ------------------------------------------------------------------ kyv.county
+
+   The county-only choice (spec rev3 §5.1, P1-10; owner: E, packet of the
+   officials pages). Value is a state and a five-digit county FIPS --
+   FL|12095 -- the same class of public electoral unit as the district
+   above, with the same guarantees: written only when the voter asks,
+   180-day life, one clear wipes it with kyv.district, and no address, ZIP
+   or coordinate can arrive by accident because the shape forbids it.
+
+   A county carries no district precision. When both cookies exist and
+   disagree about the county, the newer explicit county choice wins and
+   the district precision is discarded -- never the county (§5.1). */
+
+export const COUNTY_COOKIE = "kyv.county";
+const COUNTY_VALUE_RE = /^[A-Z]{2}\|\d{5}$/;
+
+export interface CountyChoice {
+  state: string;
+  countyFips: string;
+}
+
+export function parseCountyCookie(
+  raw: string | undefined | null
+): CountyChoice | null {
+  if (!raw || !COUNTY_VALUE_RE.test(raw)) return null;
+  const [state, countyFips] = raw.split("|");
+  return { state, countyFips };
+}
+
+export function formatCountyCookie(choice: CountyChoice): string {
+  const value = `${choice.state}|${choice.countyFips}`;
+  if (!COUNTY_VALUE_RE.test(value)) {
+    throw new Error(
+      "refusing to store a value that is not a state and county FIPS"
+    );
+  }
+  return value;
+}
+
+export function writeCountyCookie(choice: CountyChoice): void {
+  if (typeof document === "undefined") return;
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${COUNTY_COOKIE}=${formatCountyCookie(choice)}; path=/; max-age=${DISTRICT_COOKIE_MAX_AGE}; samesite=lax${secure}`;
+  notify();
+}
+
+export function readCountyCookie(): CountyChoice | null {
+  return parseCountyCookie(countyCookieSnapshot());
+}
+
+export function clearCountyCookie(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${COUNTY_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  notify();
+}
+
+/** The raw cookie value, or "" when absent. Client-only. */
+export function countyCookieSnapshot(): string {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie.match(/(?:^|; )kyv\.county=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+/** On the server nothing is known yet -- deliberately not "absent". */
+export function countyCookieServerSnapshot(): null {
   return null;
 }

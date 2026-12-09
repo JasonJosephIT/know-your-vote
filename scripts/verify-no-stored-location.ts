@@ -41,6 +41,9 @@ import {
   parseDistrictCookie,
   formatDistrictCookie,
   DISTRICT_COOKIE,
+  parseCountyCookie,
+  formatCountyCookie,
+  COUNTY_COOKIE,
 } from "../src/lib/district-cookie.ts";
 import { join, posix, resolve } from "node:path";
 
@@ -967,26 +970,34 @@ assert(
   otherStores.map((f) => f.path).join(", ")
 );
 
-/* Cookies: kyv.district is the only one this app writes. A second cookie name in
-   a document.cookie assignment is a new store nobody reviewed. */
+/* Cookies: kyv.district and kyv.county are the only ones this app writes.
+   Each is a reviewed public electoral unit (P1-10, spec rev3 §5.1): a
+   district and its county FIPS, or a state and county FIPS. A third cookie
+   name in a document.cookie assignment is a new store nobody reviewed. */
 const cookieWrites: Array<{ path: string; key: string }> = [];
+const ALLOWED_COOKIE_KEYS = new Set([
+  "DISTRICT_COOKIE",
+  "kyv.district",
+  "COUNTY_COOKIE",
+  "kyv.county",
+]);
 for (const f of files) {
   for (const m of f.code.matchAll(
     /document\.cookie\s*=\s*`?\$?\{?([A-Za-z_$][\w$.]*|[\w.-]+)=/g
   )) {
     const token = m[1];
-    if (token !== "DISTRICT_COOKIE" && token !== "kyv.district") {
+    if (!ALLOWED_COOKIE_KEYS.has(token)) {
       cookieWrites.push({ path: f.path, key: token });
     }
   }
 }
 assert(
-  "kyv.district is the only cookie the app writes",
+  "kyv.district and kyv.county are the only cookies the app writes",
   cookieWrites.length === 0,
   cookieWrites.map((c) => `${c.path}: ${c.key}`).join(", ")
 );
 
-/* The value shape is what keeps a ZIP or an address out of that cookie. */
+/* The value shape is what keeps a ZIP or an address out of those cookies. */
 const cookieSrc = stripComments(
   readFileSync(join(SRC, "lib", "district-cookie.ts"), "utf8")
 );
@@ -994,6 +1005,11 @@ assert(
   "the cookie value is constrained to a district and a county",
   /\/\^FL-\\d\{1,2\}\\\|\\d\{5\}\$\//.test(cookieSrc),
   "expected the FL-nn|ccccc regex to guard both parse and format"
+);
+assert(
+  "the county cookie value is constrained to a state and a county FIPS",
+  /\/\^\[A-Z\]\{2\}\\\|\\d\{5\}\$\//.test(cookieSrc),
+  "expected the SS|ccccc regex to guard both parse and format"
 );
 
 /* 4. The privacy pages must describe exactly this, including every third
@@ -1022,6 +1038,10 @@ const analytics = stripComments(
 const landing = stripComments(
   readFileSync(join(SRC, "app", "(public)", "page.tsx"), "utf8")
 );
+/* P1-14: the ballot body moved to the preserved landing component. */
+const ballotLanding = stripComments(
+  readFileSync(join(SRC, "components", "features", "BallotLanding.tsx"), "utf8")
+);
 const privacyFlat = privacyText.replace(/\s+/g, " ");
 const howFlat = howText.replace(/\s+/g, " ");
 
@@ -1046,7 +1066,9 @@ for (const [page, flat] of [
   assert(`${page} names the Census Bureau`, /Census Bureau/.test(flat));
 }
 assert("how-it-works page names the cookie", /kyv\.district/.test(howFlat));
+assert("how-it-works page names the county cookie", /kyv\.county/.test(howFlat));
 assert("how-it-works page shows the stored value", /FL-27\|12086/.test(howFlat));
+assert("how-it-works page shows the county value", /FL\|12095/.test(howFlat));
 /* Google finds the address and the Census Bureau gets only its point
    (since 2026-10-14). Both pages name Google, say Census never gets the
    address, say the text goes from our server with nothing that says who
@@ -1100,8 +1122,8 @@ assert(
   !/nothing is saved on your device/i.test(landing)
 );
 assert(
-  "the landing page says what is kept instead",
-  /keep only the district|remember the district/i.test(landing)
+  "the preserved ballot landing says what is kept instead",
+  /keep only the district|remember the district/i.test(ballotLanding)
 );
 
 /* 5. ballot_viewed exists and comes first: the funnel's entry event is the
@@ -1148,8 +1170,8 @@ assert(
   );
 }
 assert(
-  "landing page fires ballot_viewed only when a ballot rendered",
-  /ballotRendered && <TrackView event="ballot_viewed" \/>/.test(landing)
+  "the preserved landing fires ballot_viewed only when a ballot rendered",
+  /ballotRendered && <TrackView event="ballot_viewed" \/>/.test(ballotLanding)
 );
 
 /* 6. The district cookie is the one thing that outlives a visit, and its value
@@ -1178,6 +1200,35 @@ for (const bad of [
   assert(
     `a malformed value is treated as absent: ${JSON.stringify(bad)}`,
     parseDistrictCookie(bad) === null
+  );
+}
+/* The county-only cookie (P1-10, §5.1) carries the same guarantee: a
+   public county FIPS and nothing else. */
+assert("the county cookie is named kyv.county", COUNTY_COOKIE === "kyv.county");
+assert(
+  "a well-formed county value parses",
+  parseCountyCookie("FL|12095")?.state === "FL" &&
+    parseCountyCookie("FL|12095")?.countyFips === "12095"
+);
+assert(
+  "formatCountyCookie round-trips",
+  formatCountyCookie({ state: "FL", countyFips: "12086" }) === "FL|12086"
+);
+for (const bad of [
+  "",
+  "FL",
+  "12095",
+  "FL|1209",
+  "33130|12095",
+  "FL|12095; evil=1",
+  "444 SW 2nd Ave|12095",
+  "fl|12095",
+  "FL|12095|extra",
+  "33130",
+]) {
+  assert(
+    `a malformed county value is treated as absent: ${JSON.stringify(bad)}`,
+    parseCountyCookie(bad) === null
   );
 }
 /* A well-shaped value for a county we do not cover parses here and is refused

@@ -14,6 +14,10 @@ import {
 } from "@/components/ui/Glyphs";
 import { privacyDeployment } from "./deployment";
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Privacy — Know Your Vote",
   alternates: { canonical: "/privacy" },
@@ -103,9 +107,11 @@ export default function PrivacyPage() {
           Your district
         </h2>
         <p className="text-body">
-          Your district is kept in one cookie that holds a district and its
-          county &mdash; not your address, not your ZIP. The chip at the top of
-          every page shows it, and &ldquo;Forget my district&rdquo; deletes it.
+          Your district is kept in a cookie that holds a district and its
+          county &mdash; not your address, not your ZIP. A county you pick on
+          its own is kept the same way, in a cookie that holds a state and a
+          county FIPS. The chip at the top of every page shows your choice, and
+          &ldquo;Forget my district&rdquo; deletes both.
         </p>
         <HowThisWorks topic="district-cookie" about="the district cookie" />
       </section>

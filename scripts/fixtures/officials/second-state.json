@@ -1,0 +1,113 @@
+{
+  "_note": "Synthetic test-only second-state fixture (P1-18/H10). A non-FL state FIPS (NY/36) used only under scripts/ to prove the schema and the directory accept a second state. Never seeded, never imported, never production data. Names are invented; person/office/holder IDs are fixture-prefixed.",
+  "persons": [
+    {
+      "person_id": "per:fixture-ny-1",
+      "display_name": "Fixture NY Senator",
+      "legal_name": null,
+      "aliases": [],
+      "identity_source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    },
+    {
+      "person_id": "per:fixture-ny-2",
+      "display_name": "Fixture NY Governor",
+      "legal_name": null,
+      "aliases": [],
+      "identity_source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    }
+  ],
+  "offices": [
+    {
+      "office_id": "off:fixture-ny-sen",
+      "position_type": "us_senator",
+      "level": "federal",
+      "body_name": "United States Senate",
+      "body_key": "us_senate",
+      "state_postal": "NY",
+      "state_fips": "36",
+      "county_fips": null,
+      "district_label": null,
+      "seat_sort_key": 1,
+      "selection_rule": "elected",
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    },
+    {
+      "office_id": "off:fixture-ny-gov",
+      "position_type": "governor",
+      "level": "state",
+      "body_name": null,
+      "body_key": null,
+      "state_postal": "NY",
+      "state_fips": "36",
+      "county_fips": null,
+      "district_label": null,
+      "seat_sort_key": 1,
+      "selection_rule": "elected",
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    }
+  ],
+  "holders": [
+    {
+      "holder_id": "ten:fixture-ny-1",
+      "office_id": "off:fixture-ny-sen",
+      "person_id": "per:fixture-ny-1",
+      "state_postal": "NY",
+      "state_fips": "36",
+      "county_fips": null,
+      "term_start": "2025-01-03",
+      "term_end": "2031-01-03",
+      "date_precision": "day",
+      "tenure_status": "current",
+      "service_start": "2025-01-03",
+      "service_end": null,
+      "selection_method": "elected",
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z",
+      "certification_ref": null
+    },
+    {
+      "holder_id": "ten:fixture-ny-2",
+      "office_id": "off:fixture-ny-gov",
+      "person_id": "per:fixture-ny-2",
+      "state_postal": "NY",
+      "state_fips": "36",
+      "county_fips": null,
+      "term_start": "2023-01-01",
+      "term_end": "2027-01-01",
+      "date_precision": "day",
+      "tenure_status": "current",
+      "service_start": "2023-01-01",
+      "service_end": null,
+      "selection_method": "elected",
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z",
+      "certification_ref": null
+    }
+  ],
+  "coverage": [
+    {
+      "office_id": "off:fixture-ny-sen",
+      "county_fips": "36061",
+      "state_fips": "36",
+      "relation": "all",
+      "effective_from": "2025-01-03",
+      "effective_to": null,
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    },
+    {
+      "office_id": "off:fixture-ny-gov",
+      "county_fips": "36061",
+      "state_fips": "36",
+      "relation": "all",
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "source_id": "src:fixture",
+      "verified_at": "2026-11-06T00:00:00Z"
+    }
+  ]
+}

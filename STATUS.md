@@ -7,6 +7,8 @@ updated: 2026-11-06
 ## Now
 Live at knowyour.vote ahead of the 2026-11-03 general election. Latest merges (2026-10-15): candidate photos on browse cards, twice-daily news sweep. Working tree has uncommitted Output Engine character/setting edits under docs/general-election/google-ads-research.
 
+Phase 1 Packet B/C/D in progress on base ao/receive-the-know/pe0-packet-a (9ba7dda): 0063 officials migration, H12 rule module, 74-seat seed, officials loaders — gates green (verify-all 104 passed/0 failed). FL legislators, House-county coverage and term dates remain honest unresolved gaps.
+
 ## Next
 1. Finish publishing remaining race briefs (TASK-066; 36 of 53 done at 2026-10-04, current count unknown, please fill in).
 2. Decide on TASK-060 (statewide ZIP coverage; roadmap recommends cutting for Nov 3).

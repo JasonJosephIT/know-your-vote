@@ -162,23 +162,30 @@ check(
 check("hidden inputs are only what the page passes in", /type="hidden" name=\{name\} value=\{value\}/.test(picker));
 check("fits a 320px screen: full width below sm, min-w-0", /w-full min-w-0[^"]*sm:w-auto/.test(picker));
 
-console.log("\n4. Home page");
+console.log("\n4. Home page and the preserved ballot landing (P1-14)");
 const home = code("src/app/(public)/page.tsx");
-check("reads ?show= and passes it to the parser with the covered districts", /parseRaceScope\( \(await searchParams\)\.show, districts\.map\(\(d\) => d\.district\) \)/.test(home));
+const landing = code("src/components/features/BallotLanding.tsx");
 check(
-  "the picker sits right after the \"On this page\" row, with action \"/\"",
-  /(?:<ArchiveLabel mode=\{electionMode\} \/> )?<BallotAtAGlance sections=\{homeSections\(scope\)\} \/> <RaceScopePicker action="\/" scope=\{scope\} districts=\{districtOptions\(districts\)\} \/>/.test(home)
+  "home passes ?show= through to the preserved landing at the same URL (H14)",
+  /<BallotLanding show=\{sp\.show\} electionMode=\{electionMode\} \/>/.test(home)
 );
-check("a narrowed view says what it shows and links back to /", /<ScopeNote scope=\{scope\} allHref="\/" \/>/.test(home));
+check(
+  "the landing reads ?show= and passes it to the parser with the covered districts",
+  /parseRaceScope\( show, districts\.map\(\(d\) => d\.district\) \)/.test(landing)
+);
+check(
+  "the picker sits right after the \"On this page\" row, with action \"/ballot\"",
+  /(?:<ArchiveLabel mode=\{electionMode\} \/> )?<BallotAtAGlance sections=\{homeSections\(scope\)\} \/> <RaceScopePicker action="\/ballot" scope=\{scope\} districts=\{districtOptions\(districts\)\} \/>/.test(landing)
+);
+check("a narrowed view says what it shows and links back to the landing", /<ScopeNote scope=\{scope\} allHref="\/ballot" \/>/.test(landing));
 check(
   "county and district render ScopedRaces; all and statewide the shared ballot, tracked as before",
-  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?<ScopedRaces scope=\{scope\} \/> <\/> \) : \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?\{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(home)
+  /scope\.kind === "county" \|\| scope\.kind === "district" \? \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?<ScopedRaces scope=\{scope\} \/> <\/> \) : \( <> (?:<ArchiveLabel mode=\{electionMode\} \/> )?\{ballotRendered && <TrackView event="ballot_viewed" \/>\} <SharedBallot seam \/> <\/> \)/.test(landing)
 );
 {
-  const gate = home.indexOf("{showAll && (");
-  const end = home.indexOf("</aside>");
-  const block = gate >= 0 ? home.slice(gate, home.indexOf("<aside", gate)) : "";
-  check("showAll is exactly the \"all\" scope", /const showAll = scope\.kind === "all";/.test(home));
+  const gate = landing.indexOf("{showAll && (");
+  const block = gate >= 0 ? landing.slice(gate) : "";
+  check("showAll is exactly the \"all\" scope", /const showAll = scope\.kind === "all";/.test(landing));
   check(
     "the zigzag and the House-race step show only for \"all\"",
     gate >= 0 &&
@@ -187,20 +194,21 @@ check(
       /<LocationEntry/.test(block) &&
       /See your races for \{saved\.district\}/.test(block)
   );
+  /* A narrowed view is exactly the landing — no coverage summary — and
+     the hub home keeps its one summary after the news (home PR A). */
   check(
-    "the coverage summary, after the news since home PR A, shows only for \"all\"",
-    /\{showAll && \( <CoverageSummary/.test(home) &&
+    "the coverage summary shows only on the whole view, never in a narrowed one",
+    !landing.includes("<CoverageSummary") &&
       (home.match(/<CoverageSummary/g) ?? []).length === 1 &&
       home.indexOf("<CoverageSummary") > home.indexOf("<HomeNews")
   );
   check(
-    "the masthead, banner, sample-ballot block, \"On this page\" row and news column are outside the switch",
-    home.indexOf("<HomeMasthead />") < gate &&
-      home.indexOf("<DeadlineBanner") < gate &&
-      home.indexOf("<VotingResources") < gate &&
-      home.indexOf("<BallotAtAGlance") < gate &&
-      home.indexOf("<HomeNews") > gate &&
-      home.indexOf("<HomeNews") < end
+    "the masthead, banner and news column are outside the switch; the jump list stays in every scoped view",
+    home.indexOf("<HomeMasthead />") < home.indexOf("{legacyScope ?") &&
+      home.indexOf("<DeadlineBanner") < home.indexOf("{legacyScope ?") &&
+      home.indexOf("<VotingResources") < home.indexOf("{legacyScope ?") &&
+      home.indexOf("<HomeNews") > home.indexOf("{legacyScope ?") &&
+      landing.indexOf("<BallotAtAGlance") < landing.indexOf('scope.kind === "county"')
   );
 }
 
@@ -301,9 +309,8 @@ console.log("\n7. \"On this page\" never jumps to nothing");
       /<BallotQuestions \/>/.test(code("src/components/features/SharedBallot.tsx")) &&
       /<section id="ballot-questions"/.test(read("src/components/features/BallotQuestions.tsx")) &&
       /id="home-news"/.test(read("src/components/features/NewsRail.tsx")) &&
-      (home.match(/id="house-race"/g) ?? []).length === 1 &&
-      home.indexOf('id="house-race"') > home.indexOf("{showAll && (") &&
-      home.indexOf('id="house-race"') < home.indexOf("<aside")
+      (landing.match(/id="house-race"/g) ?? []).length === 1 &&
+      landing.indexOf('id="house-race"') > landing.indexOf("{showAll && (")
   );
   const rendered = (scope: RaceScope, news: boolean) => {
     const shared = scope.kind !== "county" && scope.kind !== "district";

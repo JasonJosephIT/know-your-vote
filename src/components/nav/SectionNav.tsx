@@ -4,77 +4,87 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DistrictChip } from "@/components/features/DistrictChip";
 import { DONATE_URL } from "@/components/features/SitePrompts";
+import {
+  isActivePath,
+  navItems,
+  type NavItem,
+  type NavKey,
+} from "@/components/nav/nav-model";
 
-const items = [
-  /* The shared ballot, first (interface review 2026-10-05). Below md the
-     "Know Your Vote" wordmark is hidden and nothing else linked to "/", so a
-     voter who opened a shared race or amendment link on a phone had no way
-     to the statewide ballot or the House-race step. Ballot amendment pages
-     belong here, since the landing page is where they are listed, and so
-     does /ballot, the ballot to mark and print. isActive
-     treats "/" as an exact match: startsWith("//") never matches. */
-  {
-    href: "/",
-    label: "Ballot",
-    alsoMatch: ["/measures", "/ballot"],
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        aria-hidden
-      >
-        <rect x="4" y="3.5" width="12" height="13" rx="1.5" />
-        <path
-          d="M7 8h6M7 11h6M7 14h3.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    href: "/candidates",
-    label: "Candidates",
-    /* Race detail pages live under /races but belong to this section. */
-    alsoMatch: ["/races"],
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        aria-hidden
-      >
-        <circle cx="10" cy="7" r="3" />
-        <path
-          d="M4.5 16.5c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    href: "/news",
-    label: "News",
-    alsoMatch: [] as string[],
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        aria-hidden
-      >
-        <path d="M4 5.5h9.5v10H5.5A1.5 1.5 0 0 1 4 14V5.5Z" />
-        <path
-          d="M13.5 8H16v6.5a1 1 0 0 1-1 1h-1.5M6.5 8.5H11M6.5 11h4.5M6.5 13h3"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-];
+/* One data model (nav-model.ts), two renderings: the phone bar below and
+   the desktop bar above are the same items in the same order — only the
+   chrome around them differs (ADR-001 shell parity). The four labels are
+   H15's exactly: This Week, Officials, News, Elections. No fifth tab.
+
+   Icons stay on the theme's 20-unit grid (20px outline set, interface
+   review 2026-10-05): currentColor, 1.75 stroke, drawn here as the nav
+   always has — a bare <svg> inside a size-[20px] span. */
+const icons: Record<NavKey, React.ReactNode> = {
+  /* Calendar. */
+  "this-week": (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden
+    >
+      <rect x="3.5" y="4.5" width="13" height="12" rx="2" />
+      <path
+        d="M3.5 8.5h13M7 2.75v3.5M13 2.75v3.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  /* Person — the officials themselves, same figure the old Candidates
+     tab used. */
+  officials: (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden
+    >
+      <circle cx="10" cy="7" r="3" />
+      <path
+        d="M4.5 16.5c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  news: (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden
+    >
+      <path d="M4 5.5h9.5v10H5.5A1.5 1.5 0 0 1 4 14V5.5Z" />
+      <path
+        d="M13.5 8H16v6.5a1 1 0 0 1-1 1h-1.5M6.5 8.5H11M6.5 11h4.5M6.5 13h3"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  /* The ballot sheet — elections, races, candidates, measures, results. */
+  elections: (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden
+    >
+      <rect x="4" y="3.5" width="12" height="13" rx="1.5" />
+      <path
+        d="M7 8h6M7 11h6M7 14h3.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+};
 
 /* Donations go through Zeffy, off-site. Same pill size as the district chip so
    the two sit together in either bar (a 1px border like the chip's, so the
@@ -92,18 +102,23 @@ function DonateLink({ className = "" }: { className?: string }) {
   );
 }
 
-export function SectionNav() {
+export function SectionNav({
+  promoteElections = false,
+}: {
+  /* True when the server mode seam reports a verified election 0-60 days
+     ahead (D08): Elections takes the first slot. Defaults to the
+     canonical order so the client island is correct before hydration. */
+  promoteElections?: boolean;
+}) {
   const pathname = usePathname();
+  const items: readonly (NavItem & { icon: React.ReactNode })[] = navItems(
+    promoteElections
+  ).map((item) => ({ ...item, icon: icons[item.key] }));
 
   /* The operator console (/admin) is a separate surface with its own nav and
      chrome — the voter section nav never belongs there, and must not linger in
      the DOM/tab order behind the console's full-screen shell. */
   if (pathname.startsWith("/admin")) return null;
-
-  const isActive = (item: (typeof items)[number]) =>
-    [item.href, ...item.alsoMatch].some(
-      (base) => pathname === base || pathname.startsWith(`${base}/`)
-    );
 
   return (
     <>
@@ -148,10 +163,10 @@ export function SectionNav() {
           </Link>
           <div className="flex w-full items-stretch justify-around gap-1 p-2 md:w-auto md:justify-end md:gap-2">
             {items.map((item) => {
-              const active = isActive(item);
+              const active = isActivePath(pathname, item);
               return (
                 <Link
-                  key={item.href}
+                  key={item.key}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={`relative flex min-w-[72px] flex-col items-center gap-[2px] rounded-sm px-2 py-2 text-caption transition-colors md:min-w-[76px] ${

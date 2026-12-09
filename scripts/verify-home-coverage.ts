@@ -229,18 +229,25 @@ const homeSrc = stripComments(source("src/app/(public)/page.tsx")).replace(
   /\s+/g,
   " "
 );
-check(
-  "the home page reads the saved district's race",
-  /districtRace\(cookieDistrict\.district\)/.test(homeSrc)
+/* P1-14 moved the ballot body (House-race step included) to the
+   preserved ballot landing; its coverage copy moved with it. */
+const landingSrc = stripComments(source("src/components/features/BallotLanding.tsx")).replace(
+  /\s+/g,
+  " "
 );
 check(
-  "the home page says a decided House race is not on the ballot",
-  /houseRaceNotOnBallot\(saved\.district, savedSeat\)/.test(homeSrc)
+  "the ballot landing reads the saved district's race",
+  /districtRace\(cookieDistrict\.district\)/.test(landingSrc)
+);
+check(
+  "the ballot landing says a decided House race is not on the ballot",
+  /houseRaceNotOnBallot\(saved\.district, savedSeat\)/.test(landingSrc)
 );
 
 /* ---- 2. No copy claims the whole ballot -------------------------------- */
 
 const home = rendered("src/app/(public)/page.tsx");
+const landing = rendered("src/components/features/BallotLanding.tsx");
 for (const [label, re] of [
   ["See everyone you can vote for", /See everyone you can vote for/i],
   ["the one part of your ballot", /the one part of (?:your|the) ballot/i],
@@ -254,12 +261,12 @@ check(
   /See the races we cover/.test(home)
 );
 check(
-  "home House-race step prints the not-covered sentence",
-  /\{NOT_COVERED_SENTENCE\}/.test(home)
+  "the ballot landing's House-race step prints the not-covered sentence",
+  /\{NOT_COVERED_SENTENCE\}/.test(landing)
 );
 check(
-  "home link says your races, not your ballot",
-  /See your races for \{saved\.district\}/.test(home)
+  "the ballot landing's link says your races, not your ballot",
+  /See your races for \{saved\.district\}/.test(landing)
 );
 
 const races = rendered("src/components/features/YourRaces.tsx");
@@ -356,19 +363,23 @@ check(
 );
 
 check(
-  "home page asks for the field's noun, not a hard-coded address",
-  /Give us your \{field\.noun\}/.test(home) &&
-    !/Give us your address/i.test(home) &&
-    !/placeholder="Your address or ZIP code"/.test(home)
+  "the ballot landing asks for the field's noun, not a hard-coded address",
+  /Give us your \{field\.noun\}/.test(landing) &&
+    !/Give us your address/i.test(landing) &&
+    !/placeholder="Your address or ZIP code"/.test(landing)
+);
+check(
+  "the root prompt asks for the field's noun too",
+  /give us your \{field\.noun\}/i.test(home) && !/give us your address/i.test(home)
 );
 check(
   "home page never asks for a ZIP",
   !/Give us your ZIP|enter your ZIP|your 5-digit ZIP/i.test(home)
 );
 check(
-  "home page's House step has a picker-only branch for the kill switch",
+  "the ballot landing's House step has a picker-only branch for the kill switch",
   /\{addressEnabled \? \( <p [^>]*> Your U\.S\. House race isn't in the list above[^<]*Give us your \{field\.noun\}[\s\S]*?\) : \( <p [^>]*> Your U\.S\. House race isn't in the list above, because it depends on where you live\. Choose your district below/.test(
-    home
+    landing
   )
 );
 check(
@@ -383,7 +394,7 @@ check(
 );
 check(
   "the home page passes the flag to CoverageSummary",
-  /<CoverageSummary hasDistrict=\{Boolean\(saved\)\} addressEnabled=\{addressEnabled\} \/>/.test(
+  /<CoverageSummary hasDistrict=\{Boolean\(savedDistrict\)\} addressEnabled=\{addressEnabled\} \/>/.test(
     home
   )
 );

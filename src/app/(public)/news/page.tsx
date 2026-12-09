@@ -10,6 +10,10 @@ import {
 import { COVERED_COUNTIES } from "@/lib/resolve";
 import { Art } from "@/components/brand/Art";
 
+/* Nav-order freshness bound (P1-13 P3): the layout bakes D08 ordering, so
+   static pages must refresh at least daily for a 60-day promotion to flip. */
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Electoral news — Know Your Vote",
   alternates: { canonical: "/news" },

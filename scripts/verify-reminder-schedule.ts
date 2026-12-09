@@ -737,7 +737,7 @@ const home = source("src/app/(public)/page.tsx");
 check(
   "home page renders the signup card only behind reminderPromotionLive() and the election season",
   /reminderPromotionLive\(\)/.test(home) &&
-    /\{promoteReminders && electionSeason &&\s*\(?\s*<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>\s*\)?\s*\}/.test(home)
+    /\{promoteReminders && electionSeason &&\s*\(?\s*<ReminderSignupCta countyFips=\{countyFips \?\? undefined\} \/>\s*\)?\s*\}/.test(home)
 );
 const votingInfo = source("src/components/features/VotingInfo.tsx");
 check(
@@ -995,7 +995,7 @@ check(
 }
 check(
   "the home reminder card's calendar link carries the saved county, like the banner's",
-  /<ReminderSignupCta countyFips=\{saved\?\.countyFips\} \/>/.test(home) &&
+  /<ReminderSignupCta countyFips=\{countyFips \?\? undefined\} \/>/.test(home) &&
     /countyFips=\{countyFips\}/.test(source("src/components/features/ReminderSignupCta.tsx")) &&
     /\$\{SERVED_ARCHIVE_CYCLE\.cycleKey\}\.ics\$\{countyFips \? `\?county=\$\{countyFips\}` : ""\}/.test(votingInfo)
 );
@@ -1009,7 +1009,7 @@ check(
   "DeadlineBanner reads the saved county's dates and links its calendar; the home page passes the cookie's county",
   /eventsForCounty\(allEvents, scope\)/.test(bannerSource) &&
     /\?county=\$\{scope\}/.test(bannerSource) &&
-    /countyFips=\{saved\?\.countyFips\}/.test(home)
+    /countyFips=\{countyFips \?\? undefined\}/.test(home)
 );
 
 if (failures > 0) {
