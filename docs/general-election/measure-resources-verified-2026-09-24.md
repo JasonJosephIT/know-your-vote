@@ -705,3 +705,50 @@ Not opened / not usable as a row:
 **AM1:** Published gate (after 0060) is support 4, oppose 5, neutral 12 (5 ≤ 2×4, passes). Adding the two new oppose rows above (Sun Sentinel, Orlando Sentinel) would make it support 4, oppose 7 — 7 ≤ 2×4 = 8, still passes, but closer to the cap than before. Tier-4 `argument` on oppose would then hold four rows (FEA, LWV, Sun Sentinel, Orlando Sentinel), three of them bare or partial listings with no confirmed reasoning text; DeSantis, Rich Templin/Florida AFL-CIO and Fentrice Driskell remain reporting-only in their own words.
 
 **AM2:** Published gate (0040) is support 5, oppose 4 (4 ≤ 2×5, passes). Adding the same two new oppose rows would make it oppose 6 — 6 ≤ 2×5 = 10, comfortably passes. No new support-side row was found for AM2 this pass.
+
+## Weekly re-check, 2026-12-14
+
+Covers material not previously catalogued in this document, searched since the
+2026-11-02 entries above. Both Amendment 1 and Amendment 2 were decided at the
+Nov. 3, 2026 general election — news coverage (not opened as a row; context
+only) reports both fell short of the 60% threshold and failed. This pass
+still searched for new primary-source statements, since a measure's own
+case can be published, or found for the first time, after the vote.
+
+Every URL below was opened directly: `curl -sL -A 'Mozilla/5.0 ...'` for
+x.com (WebFetch returns HTTP 403 on x.com), WebFetch elsewhere. Two pages
+that looked like fresh Amendment 2 finds turned out, on direct reads, to be
+about the **2020** minimum-wage Amendment 2, not the 2026 agricultural
+tangible personal property measure — logged under "Conflation checks,"
+not as rows.
+
+| # | Amendment | URL | Loads | Publisher / author | Date | Format | kind | stance | Gives reasons? | Evidence |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | AM1 | https://x.com/RonDeSantis/status/2117784328721531189 | Yes — curl HTTP 200; x.com serves the post's text server-side in the `og:description`/`description` meta tags (WebFetch gets HTTP 403 on x.com directly) | Gov. Ron DeSantis, own X account | 2026-11-04 | social post | argument | oppose | No — a reaction to the amendment's defeat, not a restated rationale | "Amendment 1 — a testament to our failed former speaker of the House — is deservedly going down in flames. Good riddance." |
+| 2 | AM1 | https://x.com/RonDeSantis/status/2099636846099661272 | Yes — curl HTTP 200, same method | Gov. Ron DeSantis, own X account | 2026-09-14 | social post | argument | oppose | Yes — the reserve is already "maxed out" and surplus should fund tax relief instead | "This is a foolish constitutional amendment proposal. We already have a maxed out rainy day fund and have run the largest surpluses in state history." |
+
+Notes:
+- Row 1 is new material: published 2026-11-04, after the 2026-11-02 cutoff of the prior entry in this document.
+- Row 2 is a **pipeline-gap fix**, not newly published material. Every prior pass (2026-09-24, 2026-09-26, 2026-10-09, 2026-10-12, 2026-10-14, 2026-11-02) searched for a primary DeSantis statement on Amendment 1 and recorded it as **gap (b): not located** — his opposition was known only through news coverage of a September 2026 social-media post, with "No primary flgov.com, official YouTube, or Florida Channel URL found." This pass located and directly opened the X post itself. Gap (b) is closed: DeSantis's own words on Amendment 1 are now a verified row, not reporting-only.
+- Both rows are the same person, same platform, two separate dated posts with different text — filed as two rows, not merged, so the founder can decide whether to seed one or both.
+- WebFetch could not load either x.com URL (HTTP 403 both times); `curl -sL -A 'Mozilla/5.0 ...'` loaded both directly from x.com itself (HTTP 200), and the quoted text above is from that direct load's own `og:description` meta tag, not from a news article's embed or summary.
+
+### Conflation checks (not rows)
+
+- https://frla.org/news-release/florida-farms-retailers-homebuilders-and-convenience-stores-among-other-small-businesses-urge-voters-to-oppose-ballot-amendment-2/ (Florida Restaurant & Lodging Association, redirects to wp.frla.org) — opened directly (HTTP 200 after redirect). Its own `og:description` reads: "...urging voters to oppose Ballot Amendment 2, a constitutional mandate that would raise Florida's minimum wage to $15 an hour." This is the **2020** minimum-wage Amendment 2, confirmed by its `article:modified_time` of 2020-09-24. Not a 2026 AM2 row.
+- https://thecapitolist.com/pro-business-organizations-urge-florida-voters-to-reject-ballot-amendment-2/ — opened directly. Byline "By Jordan Kirkland · September 24, 2020"; covers the same 2020 minimum-wage measure as the FRLA release above (a search result's current-date page header had made it look like 2026 material). Not a 2026 AM2 row.
+- https://pcfb.org/?p=1352 (Polk County Farm Bureau, "Why You Should be Concerned About Ballot Amendment 2 in November") — opened directly. Page does not name a year or identify which Amendment 2; the site's most recent posts are from mid-2026 and unrelated to any ballot measure. Not usable as a row either way.
+
+### Groups and searches checked, nothing new found (2026-12-14)
+
+- Florida AFL-CIO (`flaflcio.org/category/press/`, full list re-read) — newest post is June 16, 2026 (candidate endorsements under "Labor 2026"); still no post naming Amendment 1, the Budget Stabilization Fund, or a rainy day fund. Rich Templin's opposition remains known only through reporting of his committee testimony.
+- Fentrice Driskell — no own-words statement (own site, press release, or verified social post) found on Amendment 1; her floor remarks remain known only through news and the House Journal's roll call (no filed vote explanation — see the 2026-09-26 entry above).
+- League of Women Voters of Florida (`lwvfl.org/voter-guide-2026/`, re-fetched directly) — page still only links the Vote411 PDFs by name with no League reasoning visible on the page itself; unchanged from every prior pass.
+- Florida Policy Institute (site search for "amendment 1") — still only Amendment 3 material through its most recent posts (Nov. 2026 posts concern SNAP/USDA funding, unrelated).
+- flgov.com press releases through 2026-12-09 — none on Amendment 1 or Amendment 2 (hurricane/flood response, judicial appointments, holiday closures, an America 250 event, an Everglades anniversary).
+- Florida Farm Bureau, Florida Citrus Mutual — no own-site post found about Amendment 2 since the election. A Nov. 29, 2026 Bay News 9 report quotes Florida Citrus Mutual's Matt Joyner on the measure's defeat, but only through the reporter's coverage, not the organization's own page or release — reporting, not a row.
+- Newspaper editorial boards (Tampa Bay Times, Miami Herald, Palm Beach Post) — no 2026 Amendment 1 or Amendment 2 editorial located beyond the Sun Sentinel and Orlando Sentinel pieces already logged in the 2026-11-02 entry above.
+
+**Gate picture, AM1:** Live published gate (per the 2026-10-21 founder-authorized publication) is support 4, oppose 7, neutral 12. Adding row 2 above (and/or row 1) as a seeded `argument`/oppose row would make oppose 8 against support 4; 8 ≤ 2×4 = 8 passes exactly at the boundary. This is a founder decision like every prior row in this document; no migration was written.
+
+**Gate picture, AM2:** No new row found this pass. Published gate (0040, unchanged) remains support 5, oppose 4.
